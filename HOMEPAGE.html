@@ -96,7 +96,7 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 .ask{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;background:none;text-align:left;line-height:1.35;cursor:pointer}
 .ask span{flex:1;min-width:0}
 .ask small{display:block;margin-top:2px;font-size:14px}
-.ask svg{width:11px;height:11px;flex:none;color:var(--soft);transition:transform .32s cubic-bezier(.3,0,.2,1)}
+.ask svg{width:11px;height:11px;flex:none;color:var(--soft);transition:transform .24s cubic-bezier(.3,0,.2,1)}
 .ask[aria-expanded="true"] svg{transform:rotate(180deg)}
 .ask:hover,.ask:focus-visible{background:var(--pick);outline:0}
 .fold+.ask{border-top:1px solid var(--mid)}
@@ -115,8 +115,8 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 .ring header>b{font-size:17px}
 /* Every view shares one square, so the window keeps its size when they switch. */
 .views{display:grid;padding:16px;background:var(--field)}
-.views>*{grid-area:1/1;min-width:0;visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .16s,transform .16s,visibility 0s .16s}
-.views>.on{visibility:visible;opacity:1;transform:none;transition:opacity .32s .12s,transform .42s cubic-bezier(.16,1,.3,1) .12s,visibility 0s .12s}
+.views>*{grid-area:1/1;min-width:0;visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .1s,transform .1s,visibility 0s .1s}
+.views>.on{visibility:visible;opacity:1;transform:none;transition:opacity .22s .06s,transform .28s cubic-bezier(.16,1,.3,1) .06s,visibility 0s .06s}
 .shot{display:block;aspect-ratio:1;margin-bottom:8px;border-radius:9px;overflow:hidden;background:var(--field);box-shadow:0 0 0 1px var(--hi)}
 .shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s cubic-bezier(.16,1,.3,1)}
 .bio{display:grid;grid-template-columns:172px 1fr;gap:20px;align-items:start}
@@ -141,7 +141,7 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 .settings p{margin:10px 0 0;font-size:14px;color:var(--soft)}
 .settings .said{color:var(--accent)}
 /* Messages open and close smoothly, and the window grows with them. */
-.saying{height:0;overflow:hidden;opacity:0;transition:height .38s cubic-bezier(.3,0,.2,1),opacity .3s ease}
+.saying{height:0;overflow:hidden;opacity:0;transition:height .26s cubic-bezier(.3,0,.2,1),opacity .3s ease}
 .saying.on{opacity:1}
 .settings label{display:block;margin-bottom:6px}
 .settings .tick{display:flex;margin:14px 0 0}
@@ -185,11 +185,12 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 
 /* ===== PAGES IN WINDOWS ===== */
 .win.app .body{position:relative;flex:1;padding:0;overflow:hidden;background:#120b06}
-.app iframe{display:block;width:100%;height:100%;border:0;transform:translateY(10px);transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.app iframe{display:block;width:100%;height:100%;border:0;transform:translateY(10px);transition:transform .32s cubic-bezier(.16,1,.3,1)}
 .app iframe.ready{transform:none}
+.win.app[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 .spare{visibility:hidden!important;pointer-events:none;z-index:-1}
 .win.max{left:0!important;top:0!important;width:100%!important;height:calc(100dvh - 38px)!important;max-width:none;max-height:none}
-.wait{position:absolute;inset:0;z-index:1;background:#120b06;transition:opacity .28s ease;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center}
+.wait{position:absolute;inset:0;z-index:1;background:#120b06;transition:opacity .2s ease;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center}
 .wait.done{opacity:0;pointer-events:none}
 /* The icon and bar only show up if the page is not there right away. */
 .wait>*{animation:show .25s ease .16s both}
@@ -203,15 +204,16 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 @media(min-width:821px){
  .win.max{padding:0;border:0;height:100dvh!important}
  /* The toolbar leaves too. The strip above it stays on screen at the very bottom and calls it back. */
- .taskbar{transition:transform .38s cubic-bezier(.3,0,.2,1)}
- .wide .taskbar{transform:translateY(100%);transition-delay:.3s}
+ .taskbar{transition:transform .26s cubic-bezier(.3,0,.2,1)}
+ .wide .taskbar{transform:translateY(100%);transition-delay:.25s}
  .wide .taskbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:8px}
  .wide .taskbar:hover,.wide .taskbar:has(:focus-visible),.wide:has(#start-menu:not([hidden]),#pet-panel:not([hidden])) .taskbar{transform:none;transition-delay:0s}
- .win.max .bar{position:absolute;left:0;right:0;top:0;z-index:2;transform:translateY(-100%);transition:transform .38s cubic-bezier(.3,0,.2,1) .3s;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+ .win.max .bar{position:absolute;left:0;right:0;top:0;z-index:2;transform:translateY(-100%);transition:transform .26s cubic-bezier(.3,0,.2,1) .25s;box-shadow:0 6px 18px rgba(0,0,0,.5)}
  /* This strip stays on screen at the very top and calls the bar down. */
  .win.max .bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px}
  .win.max .bar:hover,.win.max .bar:has(:focus-visible){transform:none;transition-delay:0s}
 }
+.wide .desk,.win.under{visibility:hidden;transition:visibility 0s .4s}
 body.dragging iframe{pointer-events:none}
 
 /* ===== TASKBAR ===== */
@@ -236,23 +238,23 @@ body.dragging iframe{pointer-events:none}
 /* ===== MENUS ===== */
 .menu{position:fixed;z-index:100001;padding:3px}
 .start-menu{left:2px;bottom:38px;z-index:99999;display:flex;max-height:calc(100dvh - 46px);transform-origin:0 100%}
-.start-menu.opening,.pet-panel.opening{animation:rise .32s cubic-bezier(.16,1,.3,1) both}
+.start-menu.opening,.pet-panel.opening{animation:rise .2s cubic-bezier(.16,1,.3,1) both}
 .spine{display:flex;align-items:flex-end;width:32px;padding:0 0 10px;background:linear-gradient(0deg,var(--bar1),var(--bar2))}
 .spine b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:20px;line-height:32px;white-space:nowrap}
 .entries{width:210px;overflow:auto}
 .entry{display:flex;align-items:center;gap:11px;width:100%;min-height:36px;padding:4px 14px 4px 10px;border:0;background:none;color:#fff;text-align:left;cursor:pointer}
 .entry img{width:26px;height:26px}
 .entry:hover,.entry:focus-visible{background:var(--bar1);outline:0}
-.entry svg{width:11px;height:11px;margin-left:auto;transition:transform .32s cubic-bezier(.3,0,.2,1)}
+.entry svg{width:11px;height:11px;margin-left:auto;transition:transform .24s cubic-bezier(.3,0,.2,1)}
 .entry[aria-expanded="true"] svg{transform:rotate(180deg)}
-.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .34s cubic-bezier(.3,0,.2,1),visibility 0s .34s}
-.fold.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .34s cubic-bezier(.3,0,.2,1),visibility 0s}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .24s cubic-bezier(.3,0,.2,1),visibility 0s .24s}
+.fold.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .24s cubic-bezier(.3,0,.2,1),visibility 0s}
 .fold>div{min-height:0;overflow:hidden;background:var(--mid)}
 .fold .entry{padding-left:26px}
 .split{height:2px;margin:4px 3px;border-top:1px solid var(--lo);border-bottom:1px solid var(--hi)}
 .quick{width:170px;transform-origin:var(--from-x,0) var(--from-y,0)}
-.quick.opening{animation:unfold .26s cubic-bezier(.16,1,.3,1) both}
-.quick.opening .entry{animation:slip .3s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--n)*24ms)}
+.quick.opening{animation:unfold .18s cubic-bezier(.16,1,.3,1) both}
+.quick.opening .entry{animation:slip .2s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--n)*14ms)}
 .quick.closing{animation:foldup .14s ease-in both;pointer-events:none}
 @keyframes unfold{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
 @keyframes slip{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
@@ -271,7 +273,7 @@ body.dragging iframe{pointer-events:none}
 @keyframes sweep{to{transform:translateX(110%)}}
 .apply svg{width:11px;height:11px;margin-right:7px}
 .pet-ghost{pointer-events:none}
-.pet-panel.closing{animation:sink .26s ease-in both;pointer-events:none}
+.pet-panel.closing{animation:sink .2s ease-in both;pointer-events:none}
 .pet-panel .bar{background:linear-gradient(90deg,var(--bar1),var(--bar2));color:#fff}
 .pet-panel form{padding:14px}
 .pet-panel input[type=url]{width:100%;height:34px;margin:6px 0 12px;padding:0 9px;outline:0}
@@ -497,7 +499,7 @@ function swapWall(el){
  const old=[...wall.children];wall.append(el);playWall();
  if(!old.length)return;
  const clear=()=>old.forEach(dropLayer);
- if(calm())clear();else el.animate([{opacity:0},{opacity:1}],{duration:600,easing:"ease"}).finished.then(clear,clear);
+ if(calm())clear();else el.animate([{opacity:0},{opacity:1}],{duration:400,easing:"ease"}).finished.then(clear,clear);
 }
 /* A live background rests while nobody can see it. */
 function playWall(){
@@ -696,11 +698,16 @@ const clamp=(v,max)=>Math.max(0,Math.min(v,Math.max(0,max)));
 function put(win,x,y){win.style.left=clamp(x,innerWidth-win.offsetWidth)+"px";win.style.top=clamp(y,innerHeight-38-win.offsetHeight)+"px"}
 const center=win=>put(win,(innerWidth-win.offsetWidth)/2,(innerHeight-win.offsetHeight)/2);
 /* A maximized window hides the toolbar. */
-function clearEdges(){document.body.classList.toggle("wide",[...opened.values()].some(e=>!e.win.hidden&&!e.closing&&e.win.classList.contains("max")))}
+/* A maximized window hides the toolbar, and whatever it covers is not drawn at all. */
+function clearEdges(){
+ const depth=e=>Number(e.win.style.zIndex)||0,floor=Math.max(0,...[...opened.values()].filter(e=>!e.win.hidden&&!e.closing&&e.win.classList.contains("max")).map(depth));
+ document.body.classList.toggle("wide",floor>0);
+ for(const e of opened.values())e.win.classList.toggle("under",!e.closing&&depth(e)<floor);
+}
 function focusWindow(entry){
- clearEdges();
  for(const other of opened.values()){const on=other===entry;other.win.classList.toggle("front",on);other.task.setAttribute("aria-pressed",String(on))}
  if(entry)entry.win.style.zIndex=++zTop;
+ clearEdges();
 }
 function frontWindow(){return[...opened.values()].filter(e=>!e.win.hidden&&!e.closing).sort((a,b)=>b.win.style.zIndex-a.win.style.zIndex)[0]}
 function makeWindow(spec,icon){
@@ -744,7 +751,7 @@ function openWindow(key){
  }
  focusWindow(entry);win.focus({preventScroll:true});
  if(spec.app&&!waiting)loadPage(entry,spec.app,spec.title);
- if(!calm())win.animate([{opacity:0,transform:"translateY(14px) scale(.96)"},{opacity:1,transform:"none"}],{duration:340,easing:"cubic-bezier(.16,1,.3,1)"});
+ if(!calm())win.animate([{opacity:0,transform:"translateY(14px) scale(.96)"},{opacity:1,transform:"none"}],{duration:240,easing:"cubic-bezier(.16,1,.3,1)"});
 }
 const iconsWidth=()=>grid.w*5+20;
 /* Pages fill the space beside the icons, or the whole screen on phones. */
@@ -763,7 +770,7 @@ function placeApp(win){
 function maximize({win}){
  const a=win.getBoundingClientRect(),on=win.classList.toggle("max"),b=win.getBoundingClientRect();clearEdges();
  win.querySelector("[data-act=max]").setAttribute("aria-label",on?"Restore size":"Maximize");
- if(!calm())win.animate([{transformOrigin:"0 0",transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:"0 0",transform:"none"}],{duration:300,easing:"cubic-bezier(.16,1,.3,1)"});
+ if(!calm())win.animate([{transformOrigin:"0 0",transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:"0 0",transform:"none"}],{duration:240,easing:"cubic-bezier(.16,1,.3,1)"});
 }
 /* The launcher already has the pages; without it they come straight from GitHub. */
 async function pageSource(name){
@@ -772,8 +779,13 @@ async function pageSource(name){
  if(!answer.ok)throw Error("HTTP "+answer.status);
  return answer.text();
 }
+/* The saved pages carry several copies of the same hosting scripts. They only cost time here. */
+function tidy(html){
+ let seen=0;
+ return html.replace(/<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[\s\S]*?<\/script>/g,"").replace(/<script\b[^>]*static\.cloudflareinsights\.com[^>]*><\/script>/g,tag=>seen++?"":tag);
+}
 /* Runs first inside every page: the desktop already has a title bar and the mini pet, so the page hides its own. */
-const PAGE_SETUP=`<style>.topbar,.pet-ui,#mini-pet{display:none!important}*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}</style><script>(()=>{
+const PAGE_SETUP=`<style>.topbar,.pet-ui,#mini-pet{display:none!important}*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}.mh-pumpkin,.heading-icon{animation:none!important}.sticker-dropup{background:#38230f!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style><script>(()=>{
  const key="danielgxmes-mini-pet-v1",get=Storage.prototype.getItem,set=Storage.prototype.setItem;
  Storage.prototype.getItem=function(k){return k===key?null:get.call(this,k)};
  Storage.prototype.setItem=function(k,v){if(k!==key)set.call(this,k,v)};
@@ -788,8 +800,8 @@ const PAGE_SETUP=`<style>.topbar,.pet-ui,#mini-pet{display:none!important}*{scro
   const check=()=>{
    const now=performance.now(),spent=now-start,still=busy?0:now-quiet;
    const loading=()=>[...document.querySelectorAll(".loading,.fb-loading,.leader-empty,.community-status,#profile-button-name")].some(el=>/(loading|connecting)/i.test(el.textContent)&&seen(el));
-   const pictures=()=>spent<1200&&[...document.images].some(img=>!img.complete&&seen(img));
-   if(spent>6000||still>900||!loading()&&(still>110||waited)&&!pictures())(document.fonts?Promise.race([document.fonts.ready,new Promise(ok=>setTimeout(ok,200))]):Promise.resolve()).then(()=>parent.postMessage({type:"dg-window-ready"},"*"));
+   const pictures=()=>spent<800&&[...document.images].some(img=>!img.complete&&seen(img));
+   if(spent>6000||still>900||!loading()&&(still>70||waited)&&!pictures())(document.fonts?Promise.race([document.fonts.ready,new Promise(ok=>setTimeout(ok,200))]):Promise.resolve()).then(()=>parent.postMessage({type:"dg-window-ready"},"*"));
    else{waited=waited||loading();setTimeout(check,40)}
   };check();
  });
@@ -798,7 +810,7 @@ const PAGE_SETUP=`<style>.topbar,.pet-ui,#mini-pet{display:none!important}*{scro
 /* Every page is downloaded once, quietly, a moment after the desktop shows up. */
 const pages=new Map();
 function getPage(name){
- if(!pages.has(name)){const job=pageSource(name);pages.set(name,job);job.catch(()=>pages.delete(name))}
+ if(!pages.has(name)){const job=pageSource(name).then(tidy);pages.set(name,job);job.catch(()=>pages.delete(name))}
  return pages.get(name);
 }
 setTimeout(async()=>{
@@ -816,9 +828,11 @@ function prepare(key){
  win.classList.add("spare");layer.append(win);spare={key,win,wide:innerWidth,tall:innerHeight};
  placeApp(win);loadPage(spare,spec.app,spec.title);spareTimer=setTimeout(dropSpare,10000);
 }
+/* Building a page keeps a small computer (most Chromebooks) busy, and the click would have to wait for it. */
+const QUICK_PC=(navigator.hardwareConcurrency||4)>4;
 const pageKey=event=>event.target.closest?.('[data-open^="page:"]')?.dataset.open;
-document.addEventListener("pointerover",event=>{clearTimeout(hoverTimer);const key=pageKey(event);if(key&&event.pointerType==="mouse"&&!event.buttons)hoverTimer=setTimeout(prepare,90,key)});
-document.addEventListener("pointerdown",event=>{const key=pageKey(event);if(key&&!event.button)prepare(key)});
+document.addEventListener("pointerover",event=>{clearTimeout(hoverTimer);const key=pageKey(event);if(key&&event.pointerType==="mouse"&&!event.buttons)hoverTimer=setTimeout(()=>QUICK_PC?prepare(key):getPage(key.slice(5)).catch(()=>{}),90)});
+document.addEventListener("pointerdown",event=>{const key=pageKey(event);if(QUICK_PC&&key&&!event.button)prepare(key)});
 async function loadPage(entry,name,title){
  const body=entry.win.querySelector(".body");
  body.innerHTML=`<div class="wait"><img alt="" src="${art(name)}"><span>Opening ${esc(title)}...</span><div class="sunk"><i></i></div></div>`;
@@ -841,14 +855,14 @@ addEventListener("message",event=>{
  /* Tell the open pages when an admin signs in or out. */
  if(type==="dg-admin-status-changed"&&event.source===parent&&parent!==window){for(const{frame}of opened.values())frame?.contentWindow?.postMessage(event.data,"*");return}
  const entry=[...opened.values(),...(spare?[spare]:[])].find(e=>e.frame&&e.frame.contentWindow===event.source);if(!entry)return;
- if(type==="dg-window-ready"){entry.frame.classList.add("ready");const cover=entry.win.querySelector(".wait");if(cover){cover.querySelector("i")?.animate({transform:"translateX(0)"},{duration:160,fill:"forwards"});cover.classList.add("done");setTimeout(()=>cover.remove(),320)}}
+ if(type==="dg-window-ready"){entry.frame.classList.add("ready");const cover=entry.win.querySelector(".wait");if(cover){cover.querySelector("i")?.animate({transform:"translateX(0)"},{duration:160,fill:"forwards"});cover.classList.add("done");setTimeout(()=>cover.remove(),220)}}
  if(type==="dg-window-touched"&&entry!==spare){closeMenus();if(!entry.win.classList.contains("front"))focusWindow(entry)}
 });
 /* Tabs slide open and shut so the others glide over. */
 function growTab(tab,opening){
  if(calm())return Promise.resolve();
  const shut={flexBasis:"0px",minWidth:"0px",maxWidth:"0px",marginRight:"-4px",opacity:0,transform:"translateY(10px)"},full={flexBasis:tab.offsetWidth+"px",minWidth:"0px",maxWidth:tab.offsetWidth+"px",marginRight:"0px",opacity:1,transform:"none"};
- return tab.animate(opening?[shut,full]:[full,{...full,opacity:0,transform:"translateY(10px)",offset:.4},shut],{duration:opening?320:420,easing:"cubic-bezier(.4,0,.2,1)",fill:opening?"none":"forwards"}).finished.catch(()=>{});
+ return tab.animate(opening?[shut,full]:[full,{...full,opacity:0,transform:"translateY(10px)",offset:.4},shut],{duration:opening?220:280,easing:"cubic-bezier(.4,0,.2,1)",fill:opening?"none":"forwards"}).finished.catch(()=>{});
 }
 /* The window is pulled into its tab, and comes back out the same way. */
 function pull(entry,out){
@@ -859,7 +873,7 @@ function pull(entry,out){
   {offset:.75,opacity:.85,transform:`translate(${x*.74}px,${y*.8}px) scale(${Math.max(.26,t.width/w.width)},.34)`},
   {offset:1,opacity:0,transform:`translate(${x}px,${y}px) scale(${t.width/w.width},${t.height/w.height})`}
  ];
- return entry.win.animate(steps,{duration:out?460:520,direction:out?"reverse":"normal",easing:"cubic-bezier(.45,.05,.35,1)"}).finished.catch(()=>{});
+ return entry.win.animate(steps,{duration:out?300:340,direction:out?"reverse":"normal",easing:"cubic-bezier(.45,.05,.35,1)"}).finished.catch(()=>{});
 }
 async function minimize(entry){
  if(entry.closing||entry.win.hidden)return;entry.closing=true;focusWindow(frontWindow());
@@ -875,7 +889,7 @@ function restore(entry){
 async function closeWindow(entry){
  if(entry.closing)return;entry.closing=true;opened.delete(entry.key);if(!opened.size)cascade=0;
  focusWindow(frontWindow());
- const fade=calm()||entry.win.hidden?null:entry.win.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(26px) scale(.88)"}],{duration:320,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"}).finished.catch(()=>{});
+ const fade=calm()||entry.win.hidden?null:entry.win.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(26px) scale(.88)"}],{duration:220,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"}).finished.catch(()=>{});
  entry.win.style.pointerEvents="none";
  await Promise.all([fade?.then(()=>entry.win.remove()),growTab(entry.tab,false)]);
  entry.win.remove();entry.tab.remove();
@@ -883,9 +897,19 @@ async function closeWindow(entry){
 }
 function dragWindow(entry){
  const win=entry.win,bar=win.querySelector(".bar");let from=null;
- bar.addEventListener("pointerdown",event=>{if(event.button||event.target.closest("button")||win.classList.contains("max"))return;document.body.classList.add("dragging");from={x:event.clientX-win.offsetLeft,y:event.clientY-win.offsetTop};bar.setPointerCapture(event.pointerId)});
- bar.addEventListener("pointermove",event=>{if(from){entry.centered=false;put(win,event.clientX-from.x,event.clientY-from.y)}});
- for(const type of["pointerup","pointercancel"])bar.addEventListener(type,()=>{from=null;document.body.classList.remove("dragging")});
+ /* While it moves only the finished picture of the window slides, so nothing has to be drawn again. */
+ bar.addEventListener("pointerdown",event=>{
+  if(event.button||event.target.closest("button")||win.classList.contains("max"))return;
+  document.body.classList.add("dragging");win.style.willChange="transform";
+  const left=win.offsetLeft,top=win.offsetTop;from={px:event.clientX,py:event.clientY,left,top,x:left,y:top,right:innerWidth-win.offsetWidth,bottom:innerHeight-38-win.offsetHeight};bar.setPointerCapture(event.pointerId);
+ });
+ bar.addEventListener("pointermove",event=>{
+  if(!from)return;entry.centered=false;
+  from.x=clamp(from.left+event.clientX-from.px,from.right);from.y=clamp(from.top+event.clientY-from.py,from.bottom);
+  win.style.transform=`translate(${from.x-from.left}px,${from.y-from.top}px)`;
+ });
+ const drop=()=>{if(!from)return;const{x,y,left,top}=from;from=null;document.body.classList.remove("dragging");win.style.transform=win.style.willChange="";if(x!==left||y!==top)put(win,x,y)};
+ for(const type of["pointerup","pointercancel"])bar.addEventListener(type,drop);
 }
 
 /* ----- icons sit in a grid: they snap to a free square and never overlap ----- */
@@ -930,7 +954,7 @@ function glideIcons(change){
  if(calm())return;
  all.forEach((el,i)=>{
   const now=el.getBoundingClientRect(),low=el===bin,x=before[i].left-now.left,y=low?before[i].bottom-now.bottom:before[i].top-now.top,k=small()?1:before[i].width/now.width;
-  if(Math.abs(x)>.5||Math.abs(y)>.5||Math.abs(k-1)>.01)el.animate([{transformOrigin:low?"0 100%":"0 0",transform:`translate(${x}px,${y}px) scale(${k})`},{transformOrigin:low?"0 100%":"0 0",transform:"none"}],{duration:300,easing:"cubic-bezier(.16,1,.3,1)"});
+  if(Math.abs(x)>.5||Math.abs(y)>.5||Math.abs(k-1)>.01)el.animate([{transformOrigin:low?"0 100%":"0 0",transform:`translate(${x}px,${y}px) scale(${k})`},{transformOrigin:low?"0 100%":"0 0",transform:"none"}],{duration:240,easing:"cubic-bezier(.16,1,.3,1)"});
  });
 }
 iconBox.addEventListener("pointerdown",event=>{
@@ -943,8 +967,8 @@ addEventListener("pointermove",event=>{
  if(!d.on){if(Math.hypot(dx,dy)<7)return;d.on=true;dropSpare();d.el.classList.add("moving");document.body.classList.add("dragging");iconBox.append(slot)}
  const x=clamp(d.left+dx,desk.clientWidth-grid.w),y=clamp(d.top+dy,desk.clientHeight-grid.h);
  d.el.style.transform=`translate(${x-d.left}px,${y-d.top}px)`;
- const taken=coveredCells();for(const el of iconBox.querySelectorAll(".icon"))if(el!==d.el)taken.add(cellKey(...el.cell));
- d.cell=freeCell(clamp((x-6)/grid.w,grid.cols-1),clamp((y+desk.scrollTop-8)/grid.h,grid.rows-1),taken);
+ if(!d.taken){d.taken=coveredCells();for(const el of iconBox.querySelectorAll(".icon"))if(el!==d.el)d.taken.add(cellKey(...el.cell))}
+ d.cell=freeCell(clamp((x-6)/grid.w,grid.cols-1),clamp((y+desk.scrollTop-8)/grid.h,grid.rows-1),d.taken);
  slot.style.gridArea=`${d.cell[1]+1}/${d.cell[0]+1}`;
 });
 function dropIcon(){
@@ -1164,13 +1188,19 @@ document.addEventListener("dragstart",event=>event.preventDefault());
 }
 
 /* ----- clock and web age ----- */
+/* The time is written by hand: the built-in formatter is slow, and this runs every second. */
+const DAYS="Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" "),MONTHS="January February March April May June July August September October November December".split(" ");
+let minuteShown=-1;
 function tick(){
- const now=new Date();
- $id("clock").textContent=now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
- $id("clock").title=now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+ const now=new Date(),minute=Math.floor(now/60000);
+ if(minute!==minuteShown){
+  minuteShown=minute;
+  $id("clock").textContent=`${now.getHours()%12||12}:${String(now.getMinutes()).padStart(2,"0")} ${now.getHours()<12?"AM":"PM"}`;
+  $id("clock").title=`${DAYS[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+ }
  const age=$id("age");if(!age)return;
  const s=Math.max(0,Math.floor((now-SITE_BORN)/1000)),two=n=>String(n).padStart(2,"0");
- [Math.floor(s/86400).toLocaleString("en-US"),two(Math.floor(s/3600)%24),two(Math.floor(s/60)%60),two(s%60)].forEach((v,i)=>{age.children[i].firstChild.textContent=v});
+ [String(Math.floor(s/86400)).replace(/\B(?=(\d{3})+$)/g,","),two(Math.floor(s/3600)%24),two(Math.floor(s/60)%60),two(s%60)].forEach((v,i)=>{age.children[i].firstChild.textContent=v});
 }
 tick();setInterval(tick,1000);
 
@@ -1264,6 +1294,6 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ead9fb8aa8f2bd',t:'MTc5ODA2NTQ1Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ead9fb8aa8f2bd',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6eb11a6fac41869',t:'MTc5ODA2NzczMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6eb11a6fac41869',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
