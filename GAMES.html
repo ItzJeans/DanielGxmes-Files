@@ -489,8 +489,8 @@ button{cursor:pointer}
 .leader-row,.leader-row *{cursor:default;pointer-events:none}
 .leader-name,.leader-count{color:#fff}
 .card:hover,.card:focus-visible{border-color:var(--accent);box-shadow:0 8px 18px rgba(0,0,0,.5),0 0 14px rgba(200,121,53,.55)}
-.card::before{content:"";position:absolute;z-index:3;inset:0;pointer-events:none;background:linear-gradient(135deg,transparent 40%,rgba(244,200,140,.22));opacity:0;transition:opacity .3s ease}
-.card:hover::before,.card:focus-visible::before{opacity:.7}
+
+
 .card:hover img{filter:brightness(1.06)}
 .comment-item.comment-new{animation:commentArrival .55s cubic-bezier(.22,1,.36,1) backwards,commentHighlight 1.5s ease-out}
 @keyframes commentArrival{0%{opacity:0;transform:translateY(6px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
@@ -636,7 +636,7 @@ input::selection,textarea::selection,[contenteditable]:not([contenteditable="fal
 :is(#view,#changes-panel) .card{isolation:isolate}
 :is(#view,#changes-panel) .card img{clip-path:inset(0 round 10px);backface-visibility:hidden;transition:transform .6s var(--ease),clip-path .6s var(--ease)}
 :is(#view,#changes-panel) .card img[data-src]{clip-path:inset(0 round 10px);opacity:0;transition:opacity .25s,transform .6s var(--ease),clip-path .6s var(--ease)}
-:is(#view,#changes-panel) .card:hover img{clip-path:inset(4.5455% round 9px)}
+
 :is(#view,#changes-panel) .card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 :is(#view,#changes-panel) .card img[data-src].ready{opacity:1}
 </style>
@@ -734,7 +734,7 @@ function showHeaderPicture(banner, link) {
 					</div>
 				</div>
 				<div class="announce-image">
-					<img loading="eager" fetchpriority="high" decoding="async" draggable="false" alt="" src="https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3Z2JncHNwYzN6aGkwMmJqMGlyZGQzcDdwc2ZobmkxZnF6N2V3aHQwMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Ds1wahZNQRMixBDrAm/giphy.gif">
+					<img loading="eager" fetchpriority="high" decoding="async" draggable="false" alt="" src="https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3Z2JncHNwYzN6aGkwMmJqMGlyZGQzcDdwc2ZobmkxZnF6N2V3aHQwMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Ds1wahZNQRMixBDrAm/giphy.webp" onerror="this.onerror=null;this.src=this.src.replace('giphy.webp','giphy.gif')">
 				</div>
 				<div class="changes-panel" id="changes-panel" role="region" aria-label="Game changes" hidden></div>
 			</section>
@@ -1200,6 +1200,15 @@ function makeElement(tag, className, text) {
 	return element;
 }
 
+// A small still picture for lists.
+function rendition(url) {
+	if (/^https:\/\/media\d*\.giphy\.com\/media\/.+\/giphy\.gif(\?|$)/.test(url))
+		return url.replace(/giphy\.gif.*$/, "200_s.gif");
+	if (url.startsWith("https://res.cloudinary.com/"))
+		return url.replace("/image/upload/", "/image/upload/w_360,c_limit,q_auto" + ",pg_1/");
+	return url;
+}
+
 // Retries a failed image up to 3 times before giving up on it.
 function retryImage(image, giveUp = () => image.remove()) {
 	let failures = 0;
@@ -1207,6 +1216,11 @@ function retryImage(image, giveUp = () => image.remove()) {
 		failures = 0;
 	});
 	image.addEventListener("error", () => {
+		const full = image.dataset.full || image.dataset.src;
+		if (full && image.getAttribute("src") && image.getAttribute("src") !== full) {
+			image.src = full; // the small version is missing, so use the original
+			return;
+		}
 		if (++failures > 3) {
 			giveUp();
 			return;
@@ -1224,7 +1238,8 @@ function makeThumbnail(source) {
 	image.loading = "lazy";
 	image.decoding = "async";
 	retryImage(image);
-	image.src = source;
+	image.dataset.full = source;
+	image.src = rendition(source);
 	return image;
 }
 
@@ -2523,58 +2538,21 @@ for (const [id, action] of Object.entries(adminAbuseActions))
 const managedImages = new Map(),
 	cardCache = new Map();
 
-function drawStillFrame(image) {
-	const card = image.parentElement;
-	if (!card?.classList.contains("card") || !image.getAttribute("src") || !image.complete || !image.naturalWidth) return;
-	let canvas = card.querySelector("canvas");
-	if (!canvas) {
-		canvas = makeElement("canvas");
-		canvas.setAttribute("aria-hidden", "true");
-		card.insertBefore(canvas, image);
-	}
-	canvas.width = Math.min(260, image.naturalWidth);
-	canvas.height = Math.round((canvas.width * image.naturalHeight) / image.naturalWidth);
-	canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-}
-
 function watchImages(options, onChange) {
 	return new IntersectionObserver((entries) => {
 		if (!document.hidden) entries.forEach((entry) => onChange(entry.target, entry.isIntersecting));
 	}, options);
 }
 
-function makePageObserver() {
-	if (!("IntersectionObserver" in window)) return null;
-	const loader = watchImages({ rootMargin: "1600px" }, (image, near) => {
-		if (near && !image.getAttribute("src")) image.src = image.dataset.src;
-	});
-	const unloader = watchImages({ rootMargin: "2400px" }, (image, near) => {
-		if (near || !image.getAttribute("src")) return;
-		drawStillFrame(image);
-		image.removeAttribute("src");
-		image.classList.remove("ready");
-	});
-	return {
-		observe(image) {
-			loader.observe(image);
-			unloader.observe(image);
-		},
-		unobserve(image) {
-			loader.unobserve(image);
-			unloader.unobserve(image);
-		},
-	};
-}
-
 function makeReelObserver() {
 	if (!("IntersectionObserver" in window)) return null;
 	return watchImages({ root: $("crate-window"), rootMargin: "100px 760px", threshold: 0.01 }, (image, visible) => {
 		if (!visible) image.removeAttribute("src");
-		else if (!image.src) image.src = image.dataset.src;
+		else if (!image.src) image.src = rendition(image.dataset.src);
 	});
 }
 
-const pageObserver = makePageObserver(),
+const pageObserver = null, // every still in the list loads at once, ahead of scrolling
 	reelObserver = makeReelObserver();
 
 function manageImage(image, source, observer) {
@@ -2584,7 +2562,7 @@ function manageImage(image, source, observer) {
 	image.draggable = false;
 	managedImages.set(image, observer);
 	if (observer) observer.observe(image);
-	else image.src = source;
+	else image.src = rendition(source);
 }
 
 function releaseImage(image) {
@@ -2609,15 +2587,26 @@ $("view").addEventListener(
 );
 document.addEventListener("visibilitychange", () => {
 	managedImages.forEach((observer, image) => {
-		if (document.hidden) {
-			drawStillFrame(image);
-			image.removeAttribute("src");
-		} else if (observer) {
+		if (!observer) return;
+		if (document.hidden) image.removeAttribute("src");
+		else {
 			observer.unobserve(image);
 			observer.observe(image);
-		} else image.src = image.dataset.src;
+		}
 	});
 });
+
+// Fetch the other tabs' stills quietly, so switching tabs or searching is quick too.
+addEventListener("load", () =>
+	setTimeout(() => {
+		if (navigator.connection?.saveData) return;
+		for (const game of games) {
+			const image = new Image();
+			image.fetchPriority = "low";
+			image.src = rendition(game.image || "");
+		}
+	}, 1500),
+);
 
 function makeCardImage(card, game) {
 	let image = card.querySelector("img");
@@ -2801,7 +2790,8 @@ function addChangeArt(container, change) {
 	image.decoding = "async";
 	image.referrerPolicy = "no-referrer";
 	retryImage(image);
-	image.src = imageUrl(change.image);
+	image.dataset.full = imageUrl(change.image);
+	image.src = rendition(image.dataset.full);
 	container.append(image);
 }
 
@@ -3672,5 +3662,13 @@ ghConnect();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6eb53cbcad116d6',t:'MTc5ODA3MDQ0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6eb53cbcad116d6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<style id="speed">
+*,*::before,*::after,::backdrop{backdrop-filter:none!important}
+.card{transition:transform .15s,border-color .15s;contain:layout style}
+.card:hover{transform:translateY(-4px);box-shadow:none}
+.card img,.card:hover img{transition:none;transform:none}
+.section-banner{box-shadow:none}
+#view.view-enter>*{animation-duration:.2s}
+</style>
 </body>
 </html>
