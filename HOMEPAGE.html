@@ -60,7 +60,7 @@ button,input{font:inherit;color:inherit}
 .btn:active,.btn[aria-expanded="true"],.btn[aria-pressed="true"]{border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--mid);box-shadow:none}
 
 /* ===== WINDOWS ===== */
-.win{will-change:transform,opacity;position:fixed;display:flex;flex-direction:column;max-width:calc(100vw - 12px);max-height:calc(100dvh - 50px);padding:3px;box-shadow:inset -1px -1px 0 var(--mid),0 12px 34px rgba(0,0,0,.55)}
+.win{will-change:transform;position:fixed;display:flex;flex-direction:column;max-width:calc(100vw - 12px);max-height:calc(100dvh - 50px);padding:3px;box-shadow:inset -1px -1px 0 var(--mid),0 4px 10px rgba(0,0,0,.5)}
 .bar{display:flex;align-items:center;gap:7px;height:30px;flex:none;padding:0 4px 0 7px;background:linear-gradient(90deg,var(--off1),var(--off2));color:var(--dim);cursor:default;touch-action:none}
 .win.front .bar{background:linear-gradient(90deg,var(--bar1),var(--bar2));color:#fff}
 .bar img{width:18px;height:18px;flex:none}
@@ -186,7 +186,7 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 /* ===== PAGES IN WINDOWS ===== */
 .win.app .body{position:relative;flex:1;padding:0;overflow:hidden;background:#120b06}
 .app iframe{will-change:transform;display:block;width:100%;height:100%;border:0;transform:translateY(10px);transition:transform .32s cubic-bezier(.16,1,.3,1)}
-.app iframe.ready{transform:none}
+.app iframe.ready{transform:none;will-change:auto}
 .win.app[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 .spare{visibility:hidden!important;pointer-events:none;z-index:-1}
 .win.max{left:0!important;top:0!important;width:100%!important;height:calc(100dvh - 38px)!important;max-width:none;max-height:none}
@@ -503,8 +503,9 @@ function swapWall(el){
  if(calm())clear();else el.animate([{opacity:0},{opacity:1}],{duration:400,easing:"ease"}).finished.then(clear,clear);
 }
 /* A live background rests while nobody can see it. */
+var moving=0;
 function playWall(){
- const covered=[...opened.values()].some(e=>!e.win.hidden&&!e.closing&&e.win.classList.contains("max")),rest=document.hidden||covered;
+ const covered=[...opened.values()].some(e=>!e.win.hidden&&!e.closing&&e.win.classList.contains("max")),rest=document.hidden||covered||moving>0;
  const play=(films,stop)=>{for(const el of films)if(stop){if(!el.paused){el.pause();el.resting=true}}else if(el.resting){el.resting=false;el.play().catch(()=>{})}};
  for(const el of wall.querySelectorAll("video"))if(rest)el.pause();else if(el.paused)el.play().catch(()=>{});
  /* So do the moving pictures in windows that are minimized, covered or on their way out. */
@@ -919,8 +920,10 @@ function closeTab(tab){
 function pull(entry,out){
  if(entry.move?.playState==="running"){entry.move.reverse();return entry.move}
  const win=entry.win,t=entry.task.getBoundingClientRect(),wide=win.offsetWidth,x=t.left+t.width/2-win.offsetLeft-wide/2,y=t.top+t.height/2-win.offsetTop-win.offsetHeight/2,end=Math.min(1,t.width/wide);
- const steps=curve(out?settle:t=>t*t*(3-2*t),e=>{const k=out?1-e:e;return{opacity:Math.min(1,(1-k)/.55),transform:`translate(${x*k}px,${y*k}px) scale(${1-(1-end)*k})`}});
- return entry.move=win.animate(steps,{duration:out?360:320,fill:"both"});
+ const steps=curve(out?settle:t=>t*t*(3-2*t),e=>{const k=out?1-e:e;return{transform:`translate(${x*k}px,${y*k}px) scale(${1-(1-end)*k})`}});
+ const move=entry.move=win.animate(steps,{duration:out?240:200,fill:"both"}),done=()=>{moving--;playWall()};
+ moving++;playWall();move.finished.then(done,done); /* the wallpaper holds still while a window moves */
+ return move;
 }
 async function minimize(entry){
  if(entry.closing||entry.win.hidden)return;entry.closing=true;focusWindow(frontWindow());
@@ -1279,7 +1282,8 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
   }
   function setError(text){error.textContent=text;error.hidden=!text}
   function clamp(v,max){return Math.max(0,Math.min(v,Math.max(0,max)))}
-  function put(x,y){pet.style.left=clamp(x,innerWidth-pet.offsetWidth)+'px';pet.style.top=clamp(y,innerHeight-pet.offsetHeight)+'px';pet.style.bottom='auto';pet.style.right='auto'}
+  var glide;
+  function put(x,y){glide?.cancel();pet.style.left=clamp(x,innerWidth-pet.offsetWidth)+'px';pet.style.top=clamp(y,innerHeight-pet.offsetHeight)+'px';pet.style.bottom='auto';pet.style.right='auto'}
   function stopRoam(){clearTimeout(roamTimer);roamTimer=null}
   function freeze(){const r=pet.getBoundingClientRect();pet.style.transition='none';put(r.left,r.top)}
   function rememberPosition(){if(pet.hidden)return;const r=pet.getBoundingClientRect(),maxX=Math.max(0,innerWidth-pet.offsetWidth),maxY=Math.max(0,innerHeight-pet.offsetHeight);savedPosition={x:maxX?clamp(r.left,maxX)/maxX:0,y:maxY?clamp(r.top,maxY)/maxY:0}}
@@ -1291,8 +1295,9 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
     // Across the entire viewport, including the top, bottom, and corners.
     const targetX=Math.random()*maxX,targetY=Math.random()*maxY;
     const distance=Math.hypot(targetX-r.left,targetY-r.top),duration=Math.max(4500,Math.min(22000,distance*32));
-    freeze();void pet.offsetWidth;pet.style.transition='left '+duration+'ms cubic-bezier(.37,0,.63,1), top '+duration+'ms cubic-bezier(.37,0,.63,1)';
-    pet.style.left=targetX+'px';pet.style.top=targetY+'px';scheduleRoam(duration+50);
+    freeze();pet.style.left=targetX+'px';pet.style.top=targetY+'px';
+    glide=pet.animate([{transform:`translate(${r.left-targetX}px,${r.top-targetY}px)`},{transform:'none'}],{duration,easing:'cubic-bezier(.37,0,.63,1)'});
+    scheduleRoam(duration+50);
   }
   function setSize(px){
     const aspect=image.naturalWidth&&image.naturalHeight ? image.naturalHeight/image.naturalWidth : 1;
@@ -1346,6 +1351,5 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ecbf40aa5dcbf9',t:'MTc5ODA4NTMzMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ecbf40aa5dcbf9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
