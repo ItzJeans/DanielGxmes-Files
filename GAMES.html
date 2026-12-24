@@ -461,7 +461,7 @@ button{cursor:pointer}
 :root{--title-metal:linear-gradient(#fff 25%,#f6dfb9 60%,#f0b762);color-scheme:dark}
 .topbar{transition:color .2s ease}
 .section-banner{box-shadow:0 8px 24px rgba(0,0,0,.6)}
-.section-banner:before{background:var(--banner-bg-image,url("https://media.giphy.com/media/dWHo5dTmyXLhyVLlOS/giphy.gif")) center/100% 100% no-repeat}
+.section-banner:before{background:var(--banner-bg-image,none) center/100% 100% no-repeat}
 .section-banner:after{background:linear-gradient(180deg,rgba(20,12,6,.4),rgba(14,8,4,.68) 55%,rgba(14,8,4,.8)),radial-gradient(circle at 50% 45%,rgba(244,184,96,.14),transparent 48%)}
 .title-line{height:8px}
 .announce-image{border-width:6px}
@@ -651,6 +651,37 @@ input::selection,textarea::selection,[contenteditable]:not([contenteditable="fal
 @font-face{font-family:'Roboto';font-style:normal;font-weight:100 900;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/roboto@5.3.1/files/roboto-latin-ext-wght-normal.woff2") format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Roboto';font-style:normal;font-weight:100 900;font-display:swap;src:url("https://cdn.jsdelivr.net/npm/@fontsource-variable/roboto@5.3.1/files/roboto-latin-wght-normal.woff2") format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
+<style id="header-film">
+.section-banner{isolation:isolate}
+.header-film{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+</style>
+<script id="header-film-player">
+/* The moving picture behind the title. Giphy keeps every GIF as a small video too: same picture, a fraction of
+   the download, and much easier on the computer. Anything that is not from Giphy is shown as it always was. */
+function showHeaderPicture(banner, link) {
+	banner.querySelector(".header-film")?.remove();
+	const asPicture = () => banner.style.setProperty("--banner-bg-image", "url(" + JSON.stringify(link) + ")"),
+		id = /^https:\/\/media\d*\.giphy\.com\/media\/(?:v1\.[^/]+\/)?(\w+)\/giphy\.gif(?:\?|$)/.exec(link)?.[1];
+	if (!id) {
+		asPicture();
+		return;
+	}
+	banner.style.setProperty("--banner-bg-image", "none");
+	const film = document.createElement("video");
+	const useGif = () => {
+		if (!film.isConnected) return;
+		film.remove();
+		asPicture();
+	};
+	film.className = "header-film";
+	film.muted = film.defaultMuted = film.loop = film.autoplay = film.playsInline = film.disablePictureInPicture = film.disableRemotePlayback = true;
+	film.tabIndex = -1;
+	film.setAttribute("aria-hidden", "true");
+	film.addEventListener("error", useGif);
+	film.src = "https://media.giphy.com/media/" + id + "/giphy.mp4";
+	banner.prepend(film);
+}
+</script>
 </head>
 <body>
 <a class="topbar" href="https://sites.google.com/view/danielsgxmes/" aria-label="DanielGxmes home">
@@ -1103,7 +1134,7 @@ const CHANGES = [
 		[
 			{
 				title: "DDLC to DDLC+",
-				image: "https://cdn1.epicgames.com/salesEvent/salesEvent/EGS_DokiDokiLiteratureClubPlus_TeamSalvato_S1_2560x1440-11bf3498c7d817623a070b9b4ac84288?resize=1&w=854&h=480&quality=medium",
+				image: "https://media.giphy.com/media/miwHJFe56rsNnIqssj/giphy.gif",
 				label: "Why It Changed",
 				reason: "Uhh because Sayori is badder in this version and also better version so why not 🤷‍♂️",
 				play: "Continue to DDLC+",
@@ -1805,8 +1836,15 @@ $("sticker-toggle-btn").addEventListener("click", (event) => {
 document.addEventListener("click", (event) => {
 	if (!$("sticker-dropup").contains(event.target)) openStickers(false);
 });
-renderStickers(DEFAULT_STICKERS);
-loadStickersFromGitHub();
+// The stickers are only fetched once someone is about to use them.
+let stickersWanted = false;
+function wantStickers() {
+	if (stickersWanted) return;
+	stickersWanted = true;
+	renderStickers(DEFAULT_STICKERS);
+	loadStickersFromGitHub();
+}
+for (const type of ["pointerenter", "focus", "click"]) $("sticker-toggle-btn").addEventListener(type, wantStickers);
 </script>
 <script id="games-profile">
 let userProfile = { name: "", avatar: "", number: null };
@@ -3441,7 +3479,8 @@ document.addEventListener("keydown", (event) => {
 		subtitle = document.querySelector(".banner-subtitle");
 	let settings = { suffix: "GAMES", image: DEFAULT_IMAGE, hideIcon: false },
 		previousFocus = null,
-		closingTimer = null;
+		closingTimer = null,
+		shownImage = "";
 
 	function webUrl(text) {
 		try {
@@ -3469,8 +3508,7 @@ document.addEventListener("keydown", (event) => {
 
 	function showSettings() {
 		subtitle.textContent = "DANIEL MORA'S " + settings.suffix.toUpperCase();
-		if (settings.image === DEFAULT_IMAGE) banner.style.removeProperty("--banner-bg-image");
-		else banner.style.setProperty("--banner-bg-image", "url(" + JSON.stringify(settings.image) + ")");
+		if (settings.image !== shownImage) showHeaderPicture(banner, (shownImage = settings.image));
 		settingsIcon.hidden = settingsIcon.disabled = settings.hideIcon;
 		restoreButton.hidden = !settings.hideIcon;
 	}
@@ -3633,8 +3671,6 @@ ghConnect();
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e2094328b2af48',t:'MTc5Nzk3MzAxOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e2094328b2af48',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e9c0adc99dc309',t:'MTc5ODA1MzkzMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e9c0adc99dc309',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6eb53cbcad116d6',t:'MTc5ODA3MDQ0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6eb53cbcad116d6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
