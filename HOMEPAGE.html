@@ -185,7 +185,7 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
 
 /* ===== PAGES IN WINDOWS ===== */
 .win.app .body{position:relative;flex:1;padding:0;overflow:hidden;background:#120b06}
-.app iframe{display:block;width:100%;height:100%;border:0;transform:translateY(10px);transition:transform .32s cubic-bezier(.16,1,.3,1)}
+.app iframe{will-change:transform;display:block;width:100%;height:100%;border:0;transform:translateY(10px);transition:transform .32s cubic-bezier(.16,1,.3,1)}
 .app iframe.ready{transform:none}
 .win.app[hidden]{display:flex!important;visibility:hidden;pointer-events:none}
 .spare{visibility:hidden!important;pointer-events:none;z-index:-1}
@@ -213,7 +213,7 @@ h3 small{font-size:15px;font-weight:400;color:var(--accent)}
  .win.max .bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px}
  .win.max .bar:hover,.win.max .bar:has(:focus-visible){transform:none;transition-delay:0s}
 }
-.wide .desk,.win.under{visibility:hidden;transition:visibility 0s .4s}
+.wide .desk,.win.under{visibility:hidden;transition:visibility 0s .75s}
 body.dragging iframe{pointer-events:none}
 
 /* ===== TASKBAR ===== */
@@ -716,7 +716,7 @@ function clearEdges(){
  for(const e of opened.values())e.win.classList.toggle("under",!e.closing&&depth(e)<floor);
 }
 function focusWindow(entry){
- for(const other of opened.values()){const on=other===entry;other.win.classList.toggle("front",on);other.task.setAttribute("aria-pressed",String(on))}
+ for(const other of opened.values()){const on=other===entry;if(!other.closing)other.win.classList.toggle("front",on);other.task.setAttribute("aria-pressed",String(on))}
  if(entry)entry.win.style.zIndex=++zTop;
  clearEdges();
 }
@@ -742,7 +742,7 @@ function openWindow(key){
  const entry=Object.assign(waiting||{},{key,win,tab,task,from:document.activeElement});opened.set(key,entry);
  if(!waiting)layer.append(win);openTab(tab);
  tab.lastElementChild.addEventListener("click",()=>closeWindow(entry));
- task.addEventListener("click",()=>{if(win.hidden)restore(entry);else if(win.classList.contains("front"))minimize(entry);else focusWindow(entry)});
+ task.addEventListener("click",()=>{if(win.hidden)restore(entry);else if(entry.closing)restore(entry);else if(win.classList.contains("front"))minimize(entry);else focusWindow(entry)});
  win.addEventListener("pointerdown",()=>focusWindow(entry));
  win.addEventListener("click",event=>{const act=event.target.closest("[data-act]")?.dataset.act;if(act==="close")closeWindow(entry);if(act==="min")minimize(entry);if(act==="max")maximize(entry)});
  dragWindow(entry);
@@ -778,10 +778,24 @@ function placeApp(win){
  for(const type of["pointerup","pointercancel"])grip.addEventListener(type,()=>{from=null;document.body.classList.remove("dragging")});
  win.querySelector(".bar").addEventListener("dblclick",event=>{if(!event.target.closest("button"))maximize({win})});
 }
+/* Movements are worked out in small steps ahead of time, so the browser can play them without any help from the page. */
+const settle=t=>1-(1-t)**4*(1+4*t);
+const curve=(ease,step)=>Array.from({length:25},(_,n)=>step(ease(n/24)));
+/* The window takes its new size at once and grows (or shrinks) from the old one.
+   The page inside is scaled evenly the whole way, so nothing on it looks stretched. */
 function maximize({win}){
- const a=win.getBoundingClientRect(),on=win.classList.toggle("max"),b=win.getBoundingClientRect();clearEdges();
+ const body=win.querySelector(".body"),a=win.getBoundingClientRect(),c=body.getBoundingClientRect();
+ win.moves?.forEach(move=>move.cancel());win.moves=null;
+ const on=win.classList.toggle("max"),b=win.getBoundingClientRect(),d=body.getBoundingClientRect(),frame=body.querySelector("iframe");clearEdges();
  win.querySelector("[data-act=max]").setAttribute("aria-label",on?"Restore size":"Maximize");
- if(!calm())win.animate([{transformOrigin:"0 0",transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:"0 0",transform:"none"}],{duration:240,easing:"cubic-bezier(.16,1,.3,1)"});
+ if(calm())return;
+ const mix=(from,to,e)=>from+(to-from)*e,zoom=Math.max(c.width/d.width,c.height/d.height),time={duration:340};
+ const at=e=>({x:mix(a.left,b.left,e),y:mix(a.top,b.top,e),w:mix(a.width,b.width,e)/b.width,h:mix(a.height,b.height,e)/b.height});
+ win.moves=[win.animate(curve(settle,e=>{const o=at(e);return{transformOrigin:"0 0",transform:`translate(${o.x-b.left}px,${o.y-b.top}px) scale(${o.w},${o.h})`}}),time)];
+ if(frame)win.moves.push(frame.animate(curve(settle,e=>{
+  const o=at(e),z=mix(zoom,1,e),x=mix(c.left+c.width/2,d.left+d.width/2,e)-z*d.width/2,y=mix(c.top,d.top,e);
+  return{transformOrigin:"0 0",transform:`translate(${(x-o.x)/o.w-(d.left-b.left)}px,${(y-o.y)/o.h-(d.top-b.top)}px) scale(${z/o.w},${z/o.h})`};
+ }),time));
 }
 /* The launcher already has the pages; without it they come straight from GitHub. */
 async function pageSource(name){
@@ -900,28 +914,29 @@ function closeTab(tab){
  slideTabs(()=>{tab.classList.add("gone");tab.style.left=left+"px";tab.style.width=width+"px"});
  return calm()?null:tab.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(12px)"}],{duration:200,easing:"ease-in",fill:"forwards"}).finished.catch(()=>{});
 }
-/* The window is pulled into its tab, and comes back out the same way. */
+/* The window shrinks into its tab in one unbroken curve, and grows back out of it.
+   Pressing the tab halfway turns the movement around from where it is. */
 function pull(entry,out){
- const w=entry.win.getBoundingClientRect(),t=entry.task.getBoundingClientRect(),x=t.left+t.width/2-w.left-w.width/2,y=t.top+t.height/2-w.top-w.height/2;
- const steps=[
-  {offset:0,opacity:1,transform:"none"},
-  {offset:.35,opacity:1,transform:`translate(${x*.16}px,${y*.3}px) scale(.74,.8)`},
-  {offset:.75,opacity:.85,transform:`translate(${x*.74}px,${y*.8}px) scale(${Math.max(.26,t.width/w.width)},.34)`},
-  {offset:1,opacity:0,transform:`translate(${x}px,${y}px) scale(${t.width/w.width},${t.height/w.height})`}
- ];
- return entry.win.animate(steps,{duration:out?300:340,direction:out?"reverse":"normal",easing:"cubic-bezier(.45,.05,.35,1)"}).finished.catch(()=>{});
+ if(entry.move?.playState==="running"){entry.move.reverse();return entry.move}
+ const win=entry.win,t=entry.task.getBoundingClientRect(),wide=win.offsetWidth,x=t.left+t.width/2-win.offsetLeft-wide/2,y=t.top+t.height/2-win.offsetTop-win.offsetHeight/2,end=Math.min(1,t.width/wide);
+ const steps=curve(out?settle:t=>t*t*(3-2*t),e=>{const k=out?1-e:e;return{opacity:Math.min(1,(1-k)/.55),transform:`translate(${x*k}px,${y*k}px) scale(${1-(1-end)*k})`}});
+ return entry.move=win.animate(steps,{duration:out?360:320,fill:"both"});
 }
 async function minimize(entry){
  if(entry.closing||entry.win.hidden)return;entry.closing=true;focusWindow(frontWindow());
- if(!calm())await pull(entry,false);
- entry.closing=false;entry.win.hidden=true;
+ if(!calm()){const move=pull(entry,false);await move.finished.catch(()=>{});if(!entry.closing||entry.move!==move)return;entry.move=null;entry.win.hidden=true;move.cancel()}
+ entry.closing=false;entry.win.hidden=true;entry.win.classList.remove("front");
 }
 function restore(entry){
- if(entry.closing)return;const was=entry.win.hidden;entry.win.hidden=false;focusWindow(entry);
+ const turn=entry.closing&&entry.move&&opened.has(entry.key);if(entry.closing&&!turn)return;
+ const was=entry.win.hidden;entry.closing=false;entry.win.hidden=false;focusWindow(entry);
+ if(turn){pull(entry,true);rest(entry);return}
  if(entry.centered)center(entry.win);
  else if(!entry.win.classList.contains("max"))put(entry.win,parseFloat(entry.win.style.left),parseFloat(entry.win.style.top));
- if(was&&!calm())pull(entry,true);
+ if(was&&!calm()){pull(entry,true);rest(entry)}
 }
+/* Back in place: let go of the movement, unless it was turned around again. */
+function rest(entry){const move=entry.move;move.finished.then(()=>{if(entry.move===move&&!entry.closing){entry.move=null;move.cancel()}},()=>{})}
 async function closeWindow(entry){
  if(entry.closing)return;entry.closing=true;opened.delete(entry.key);if(!opened.size)cascade=0;
  focusWindow(frontWindow());
@@ -1332,5 +1347,5 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ec7757eb9d68d6',t:'MTc5ODA4MjM4NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ec7757eb9d68d6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ecbf40aa5dcbf9',t:'MTc5ODA4NTMzMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ecbf40aa5dcbf9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
