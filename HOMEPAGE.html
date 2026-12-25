@@ -1384,8 +1384,9 @@ async function lighten(html){
   return html.replace(/data:(?:image\/[a-z+]+|font\/woff2);base64,[A-Za-z0-9+\/=]{2000,}/g,text=>files.get(text)||text);
  }catch(error){return html}
 }
-/* Runs first inside every page: the desktop already has a title bar and the mini pet, so the page hides its own. */
-const PAGE_SETUP=`<style>.topbar,.pet-ui,#mini-pet{display:none!important}*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}.mh-pumpkin,.heading-icon{animation:none!important}.sticker-dropup{background:rgb(var(--dye-56-35-15))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style><script>(()=>{
+/* Runs first inside every page: the desktop owns the title bar and mini pet.
+   Use a stronger selector so embedded pages cannot re-show duplicate headers. */
+const PAGE_SETUP=`<style>html body .topbar,html body .pet-ui,html body #mini-pet{display:none!important}*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}.mh-pumpkin,.heading-icon{animation:none!important}.sticker-dropup{background:rgb(var(--dye-56-35-15))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style><script>(()=>{
  const key="danielgxmes-mini-pet-v1",get=Storage.prototype.getItem,set=Storage.prototype.setItem;
  Storage.prototype.getItem=function(k){return k===key?null:get.call(this,k)};
  Storage.prototype.setItem=function(k,v){if(k!==key)set.call(this,k,v)};
