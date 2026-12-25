@@ -1460,6 +1460,12 @@ addEventListener("message",event=>{
  /* Tell the open pages when an admin signs in or out. */
  if(type==="dg-admin-status-changed"&&event.source===parent&&parent!==window){for(const{frame}of opened.values())frame?.contentWindow?.postMessage(event.data,"*");return}
  const entry=[...opened.values(),...(spare?[spare]:[])].find(e=>e.frame&&e.frame.contentWindow===event.source);if(!entry)return;
+ /* A page in a window asks whether an admin is signed in. Only DG knows, so the question and its answer are passed along. */
+ if(type==="dg-admin-query"&&parent!==window){
+  const asker=event.source,hear=reply=>{if(reply.source!==parent||reply.data?.type!=="dg-admin-status")return;clearTimeout(wait);removeEventListener("message",hear);asker.postMessage(reply.data,"*")};
+  const wait=setTimeout(()=>removeEventListener("message",hear),5000);
+  addEventListener("message",hear);parent.postMessage({type:"dg-admin-query"},"*");
+ }
  if(type==="dg-window-ready"){paintPage(entry);entry.frame.classList.add("ready");const cover=entry.win.querySelector(".wait");if(cover){cover.querySelector("i")?.animate({transform:"translateX(0)"},{duration:160,fill:"forwards"});cover.classList.add("done");setTimeout(()=>cover.remove(),220)}}
  if(type==="dg-window-touched"&&entry!==spare){closeMenus();if(!entry.win.classList.contains("front"))focusWindow(entry)}
 });
