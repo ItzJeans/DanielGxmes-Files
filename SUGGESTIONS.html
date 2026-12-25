@@ -1711,7 +1711,7 @@ function showHeaderPicture(banner, link) {
   <strong>(Weaver pls don't execute us🙏)</strong>
 </footer>
 <div class="modal-backdrop" id="suggestModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="suggestModalTitle"><div class="modal-head"><div><h2 id="suggestModalTitle">MAKE A SUGGESTION</h2></div><button class="close" data-close="suggestModal" aria-label="Close">×</button></div><form id="suggestForm" class="form-grid"><div><label class="label" for="suggestTitle">Suggestion title</label><input id="suggestTitle" required maxlength="90" placeholder="A short, clear title"></div><div><label class="label" for="suggestDescription">Details</label><textarea id="suggestDescription" required maxlength="1000" placeholder="Explain your idea..."></textarea></div><div class="modal-actions"><button type="button" class="btn btn-quiet" data-close="suggestModal">CANCEL</button><button class="btn btn-primary" type="submit">POST SUGGESTION</button></div></form></section></div>
-<div class="modal-backdrop" id="profileModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="modal-head"><div><h2 id="profileTitle">ACCOUNT EDITOR</h2></div><button class="close" data-close="profileModal" aria-label="Close">×</button></div><form id="profileForm" class="form-grid"><div><label class="label" for="usernameInput">Username</label><input id="usernameInput" required maxlength="24" pattern="[A-Za-z0-9_ \-]{2,24}" placeholder="Choose a username"></div><div><label class="label">Profile picture <span id="pfpCount" style="color:var(--orange2)">· 2 changes left</span></label><div class="profile-preview"><span class="avatar avatar-large" id="profileAvatar">?</span><div style="min-width:0"><strong id="profilePreviewName">Choose a username</strong><div class="hint" id="profileChangeHint">Scroll through your saved pictures, upload one, or paste a link.</div><div class="hint">ACCOUNT ID · <span id="demoAccountId">LOCAL-DEMO</span></div></div></div><div class="pfp-carousel" id="pfpCarousel"><button type="button" class="pfp-arrow" id="pfpPrev" aria-label="Previous picture">‹</button><div class="pfp-scroller" id="pfpScroller" tabindex="0" aria-label="Your saved profile pictures"><div class="pfp-track" id="pfpTrack"></div></div><button type="button" class="pfp-arrow" id="pfpNext" aria-label="Next picture">›</button></div><div class="pfp-caption" id="pfpCaption">Initials</div><div class="pfp-row"><div class="pfp-add"><button class="btn btn-secondary" type="button" id="uploadAvatarBtn">UPLOAD PICTURE</button><input id="avatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="pfp-link-row"><input id="avatarUrlInput" type="text" inputmode="url" autocomplete="off" placeholder="…or paste an image link (https://…)"><button class="btn btn-secondary" type="button" id="addAvatarUrlBtn">ADD LINK</button></div></div><div class="hint" style="color:#ff9d3d;font-weight:900">⚠ WARNING: ONLY 2 PROFILE PICTURE CHANGES ARE ALLOWED.</div></div><div class="modal-actions"><button type="button" class="btn btn-quiet" data-close="profileModal">CANCEL</button><button class="btn btn-primary" type="submit">SAVE PROFILE</button></div></form></section></div>
+<div class="modal-backdrop" id="profileModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div class="modal-head"><div><h2 id="profileTitle">ACCOUNT EDITOR</h2></div><button class="close" data-close="profileModal" aria-label="Close">×</button></div><form id="profileForm" class="form-grid"><div><label class="label" for="usernameInput">Username</label><input id="usernameInput" required maxlength="24" pattern="[A-Za-z0-9_ \-]{2,24}" placeholder="Choose a username"></div><div><label class="label">Profile picture <span id="pfpCount" style="color:var(--orange2)">· 2 changes left</span></label><div class="profile-preview"><span class="avatar avatar-large" id="profileAvatar">?</span><div style="min-width:0"><strong id="profilePreviewName">Choose a username</strong><div class="hint" id="profileChangeHint">Scroll through your saved pictures, upload one, or paste a link.</div><div class="hint">ACCOUNT ID · <span id="demoAccountId">LOCAL-DEMO</span></div></div></div><div class="pfp-carousel" id="pfpCarousel"><button type="button" class="pfp-arrow" id="pfpPrev" aria-label="Previous picture">‹</button><div class="pfp-scroller" id="pfpScroller" tabindex="0" aria-label="Your saved profile pictures"><div class="pfp-track" id="pfpTrack"></div></div><button type="button" class="pfp-arrow" id="pfpNext" aria-label="Next picture">›</button></div><div class="pfp-caption" id="pfpCaption">Initials</div><div class="pfp-row"><div class="pfp-add"><button class="btn btn-secondary" type="button" id="uploadAvatarBtn">UPLOAD PICTURE</button><input id="avatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="pfp-link-row"><input id="avatarUrlInput" type="text" inputmode="url" autocomplete="off" placeholder="…or paste an image link (https://…)"><button class="btn btn-secondary" type="button" id="addAvatarUrlBtn">ADD LINK</button></div></div><div class="hint" style="color:var(--accent-light);font-weight:900">⚠ WARNING: ONLY 2 PROFILE PICTURE CHANGES ARE ALLOWED.</div></div><div class="modal-actions"><button type="button" class="btn btn-quiet" data-close="profileModal">CANCEL</button><button class="btn btn-primary" type="submit">SAVE PROFILE</button></div></form></section></div>
 <div class="modal-backdrop" id="adminBoardModal"><section class="modal admin-board-modal" role="dialog" aria-modal="true" aria-labelledby="adminBoardTitle"><div id="adminBoardMount"></div></section></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -2565,62 +2565,6 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 })();
 </script>
 
-<script id="games-background-tint">
-(() => {
-  const banner = document.querySelector(".section-banner");
-  if (!banner) return;
-  const root = document.documentElement.style;
-  const BASE = { h: 27, s: .49, l: .5 };
-  function rgbToHsl(r, g, b) {
-    r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
-    if (!d) return { h: 0, s: 0, l };
-    const s = d / (1 - Math.abs(2 * l - 1));
-    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return { h: (h * 60 + 360) % 360, s, l };
-  }
-  function apply(h, s, l) {
-    const hue = h, sat = Math.min(.6, Math.max(.3, s)) * 100;
-    root.setProperty("--accent", `hsl(${hue} ${sat}% ${50}%)`);
-    root.setProperty("--accent-light", `hsl(${hue} ${sat}% ${74}%)`);
-    root.setProperty("--frame", `hsl(${hue} 26% 24%)`);
-    root.setProperty("--frame-dark", `hsl(${hue} 26% 17%)`);
-  }
-  function reset() {
-    root.setProperty("--accent", "#c87935");
-    root.setProperty("--accent-light", "#f0b762");
-    root.setProperty("--frame", "#493321");
-    root.setProperty("--frame-dark", "#3d291b");
-  }
-  let token = 0;
-  function paint() {
-    const my = ++token;
-    const value = getComputedStyle(banner).getPropertyValue("--banner-bg-image").trim();
-    const match = /url\(["']?(.*?)["']?\)/.exec(value);
-    if (!match || !match[1]) { reset(); return; }
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      if (my !== token) return;
-      try {
-        const c = document.createElement("canvas");
-        c.width = 16; c.height = 9;
-        const g = c.getContext("2d", { willReadFrequently: true });
-        g.drawImage(img, 0, 0, 16, 9);
-        const px = g.getImageData(0, 0, 16, 9).data;
-        let r = 0, gg = 0, b = 0, n = 0;
-        for (let i = 0; i < px.length; i += 4) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; n++; }
-        const hsl = rgbToHsl(r / n, gg / n, b / n);
-        if (hsl.s < .12) reset(); else apply(hsl.h, hsl.s, hsl.l);
-      } catch { reset(); }
-    };
-    img.onerror = () => { if (my === token) reset(); };
-    img.src = match[1];
-  }
-  new MutationObserver(paint).observe(banner, { attributes: true, attributeFilter: ["style"] });
-  paint();
-})();
-</script>
 <script id="games-round-12-js">
 (() => {
   const dd = document.getElementById("sortDd"), btn = document.getElementById("sortBtn"), list = document.getElementById("sortList");
