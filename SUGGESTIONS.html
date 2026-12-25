@@ -673,7 +673,7 @@ input::placeholder,textarea::placeholder{color:#9f8b76!important}
 <style id="games-matched-layout">:root{
   --accent:#c87935;
   --accent-light:#f0b762;
-  --banner-bg-image:url('https://media.giphy.com/media/dWHo5dTmyXLhyVLlOS/giphy.gif');
+  --banner-bg-image:url('https://i.giphy.com/fsof9GcCtkqZExhtbt.webp');
   --banner-subtitle-text:"DANIEL MORA'S SUGGESTIONS";
   --banner-overlay-strength:.76;
   --banner-scale:1.7;
@@ -1560,19 +1560,41 @@ function showHeaderPicture(banner, link) {
 </style>
 <style id="round-28-admin-theme">
 /* admin window follows the page theme variables */
-#adminBoardModal .admin-board-modal{border:7px solid var(--frame)!important;background:linear-gradient(145deg,var(--frame-dark),#0b0604)!important;box-shadow:0 22px 70px rgba(0,0,0,.72),0 0 24px color-mix(in srgb,var(--accent) 14%,transparent)!important}
-#adminBoardModal .admin-head,#adminBoardModal .admin-board-modal-head{border-bottom-color:var(--frame)!important}
-#adminBoardModal h2,#adminBoardModal .admin-head h2{color:var(--accent-light)!important}
-#adminBoardModal .admin-tab.active{background:var(--accent)!important;color:#090909!important}
-#adminBoardModal .admin-row,#adminBoardModal .suggestion,#adminBoardModal .notice,#adminBoardModal .role-form input,#adminBoardModal .role-form select{border-color:var(--frame)!important}
-#adminBoardModal .btn.primary,#adminBoardModal .btn-primary{background:var(--accent)!important;border-color:var(--accent)!important}
-#adminBoardModal .notice strong{color:var(--accent-light)!important}
+#adminBoardModal .admin-board-modal{border:7px solid rgb(var(--dye-73-51-33, 73, 51, 33))!important;background:linear-gradient(145deg,rgb(var(--dye-61-41-27, 61, 41, 27)),#0b0604)!important;box-shadow:0 22px 70px rgba(0,0,0,.72),0 0 24px rgba(var(--dye-200-121-53, 200, 121, 53),.14)!important}
+#adminBoardModal .admin-head,#adminBoardModal .admin-board-modal-head{border-bottom-color:rgb(var(--dye-73-51-33, 73, 51, 33))!important}
+#adminBoardModal h2,#adminBoardModal .admin-head h2{color:rgb(var(--dye-240-183-98, 240, 183, 98))!important}
+#adminBoardModal .admin-tab.active{background:rgb(var(--dye-200-121-53, 200, 121, 53))!important;color:#090909!important}
+#adminBoardModal .admin-row,#adminBoardModal .suggestion,#adminBoardModal .notice,#adminBoardModal .role-form input,#adminBoardModal .role-form select{border-color:rgb(var(--dye-73-51-33, 73, 51, 33))!important}
+#adminBoardModal .btn.primary,#adminBoardModal .btn-primary{background:rgb(var(--dye-200-121-53, 200, 121, 53))!important;border-color:rgb(var(--dye-200-121-53, 200, 121, 53))!important}
+#adminBoardModal .notice strong{color:rgb(var(--dye-240-183-98, 240, 183, 98))!important}
 </style>
 <style id="round-29-uncopyable">
 /* text cannot be selected or dragged, but form fields still work */
 html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}
 img{-webkit-user-drag:none;user-drag:none;pointer-events:auto}
+</style>
+<script>if(window.parent!==window)document.documentElement.classList.add('in-launcher');</script>
+<style id="round-30-in-launcher">
+.in-launcher .topbar{display:none!important}
+.in-launcher #header-settings-icon{display:none!important}
+.in-launcher .banner-title{font-size:min(88px,8.5vw)!important;letter-spacing:.15em!important}
+</style>
+<style id="round-31-header-dialog">
+/* header settings popup: same open (quick) and close (slow) timing as the other popups */
+@keyframes headerFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes headerFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes headerPopIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes headerPopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(7px) scale(.99)}}
+.header-dialog:before{animation:headerFadeIn .3s ease both!important}
+.header-dialog.closing:before{animation:headerFadeOut .72s ease both!important}
+.header-dialog-card{animation:headerPopIn .34s cubic-bezier(.22,.7,.25,1) both!important}
+.header-dialog.closing .header-dialog-card{animation:headerPopOut .72s cubic-bezier(.4,0,.7,.2) both!important}
+</style>
+<style id="round-32-header-stretch">
+/* the picture inside the header fills the whole header box */
+.section-banner .header-film{width:100%!important;height:100%!important;object-fit:cover!important}
+.section-banner::before{left:0!important;top:0!important;width:100%!important;height:100%!important}
 </style>
 </head>
 <body>
@@ -1926,7 +1948,7 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 <script id="games-header-settings">
 (() => {
 	const STORAGE_KEY = "danielgxmes-header-v1",
-		DEFAULT_IMAGE = "https://media.giphy.com/media/dWHo5dTmyXLhyVLlOS/giphy.gif",
+		DEFAULT_IMAGE = "https://i.giphy.com/fsof9GcCtkqZExhtbt.webp",
 		PREVIOUS_DEFAULT_IMAGE = "https://res.cloudinary.com/dnarujfns/image/upload/v1788118449/tenor_cyc3us.gif";
 	const settingsIcon = $("header-settings-icon"),
 		dialog = $("header-dialog"),
@@ -1955,7 +1977,7 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 		const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
 		if (!saved) return;
 		if (typeof saved.suffix === "string" && saved.suffix.trim()) settings.suffix = saved.suffix.trim().slice(0, 60);
-		if (typeof saved.image === "string" && saved.image !== PREVIOUS_DEFAULT_IMAGE)
+		if (typeof saved.image === "string" && saved.image !== PREVIOUS_DEFAULT_IMAGE && saved.image !== "https://media.giphy.com/media/dWHo5dTmyXLhyVLlOS/giphy.gif")
 			settings.image = webUrl(saved.image) || settings.image;
 		settings.hideIcon = saved.hideIcon === true;
 	}
@@ -1996,7 +2018,7 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 			(canFocusPrevious ? previousFocus : $("pet-toggle")).focus({ preventScroll: true });
 		};
 		if (prefersReducedMotion()) finish();
-		else closingTimer = setTimeout(finish, 280);
+		else closingTimer = setTimeout(finish, 720);
 	}
 
 	function showError(message) {
@@ -2529,5 +2551,5 @@ function launcherAdminOK(){
   });
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f8598c68f2bc3e',t:'MTc5ODIwNjk5Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f8598c68f2bc3e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f871988ea2bc3e',t:'MTc5ODIwNzk3OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f871988ea2bc3e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body></html>
