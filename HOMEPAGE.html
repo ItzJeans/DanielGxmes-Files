@@ -747,7 +747,7 @@ function paintDesktop(){
  for(const entry of[...opened.values(),spare])paintPage(entry);
  paintPaper();
 }
-/* ----- the same colors inside Games, Movies, Rankings, Gallery and Suggestions -----
+/* ----- the same wallpaper-reactive colors inside Games, Movies, Rankings, Gallery, Suggestions and Donations -----
    Every brown in a page's styles is swapped for a name once, when the page is downloaded. A short list says which color
    each name stands for, so changing the background only changes that list. Red, green and the pictures stay as they are. */
 const DYES=new Map();var spare=null;
