@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="header-settings-reset-only">
+(() => {
+  // One-time migration: reset only the shared header customization.
+  // Every other localStorage setting and account value is left untouched.
+  const HEADER_KEY = "danielgxmes-header-v1";
+  const RESET_KEY = "danielgxmes-header-reset-v2";
+  try {
+    if (localStorage.getItem(RESET_KEY) !== "1") {
+      localStorage.removeItem(HEADER_KEY);
+      localStorage.setItem(RESET_KEY, "1");
+    }
+  } catch {}
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DANIELGXMES</title>
