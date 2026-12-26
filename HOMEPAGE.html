@@ -1378,9 +1378,16 @@ function maximize({win}){
  }),time));
 }
 /* The launcher already has the pages; without it they come straight from GitHub. */
+const LATEST_GAMES_SUGGESTIONS_COMMIT = "98a9255c131aebbc923bce32c5586af199a8c893";
 async function pageSource(name){
+ if(name==="games"||name==="suggestions"){
+  const file=name.toUpperCase()+".html";
+  const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/"+LATEST_GAMES_SUGGESTIONS_COMMIT+"/"+file,{cache:"no-store",signal:AbortSignal.timeout(20000)});
+  if(!answer.ok)throw Error("HTTP "+answer.status+" loading "+file);
+  return answer.text();
+ }
  if(IN_LAUNCHER&&typeof parent.dgPage==="function")return parent.dgPage(name);
- const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/"+name.toUpperCase()+".html",{signal:AbortSignal.timeout(20000)});
+ const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/"+name.toUpperCase()+".html",{cache:"no-store",signal:AbortSignal.timeout(20000)});
  if(!answer.ok)throw Error("HTTP "+answer.status);
  return answer.text();
 }
