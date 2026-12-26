@@ -414,7 +414,6 @@ body.dragging iframe{pointer-events:none}
 .pet-error{margin:10px 0 0;color:#ffb3a6}
 .mini-pet{position:fixed;left:calc(50% - 70px);bottom:60px;z-index:90000;max-width:60vw;line-height:0;border:3px solid var(--hi);background:var(--field);box-shadow:0 6px 18px rgba(0,0,0,.5);overflow:hidden;cursor:grab;touch-action:none}
 .mini-pet img{display:block;width:var(--pet-width,140px);height:auto;max-width:calc(60vw - 10px);max-height:calc(60dvh - 10px);object-fit:contain;pointer-events:none}
-.mini-pet.sprite-mode img{display:none}
 .mini-pet.dragging{cursor:grabbing}
 .mini-pet.resizing-mode{cursor:default}
 .pet-resize-handle{display:none;position:absolute;right:0;bottom:0;width:25px;height:25px;padding:0;border:0;background:var(--accent);color:#160800;font:19px/1 Arial,sans-serif;cursor:nwse-resize;touch-action:none}
@@ -479,14 +478,12 @@ body.dragging iframe{pointer-events:none}
 <section class="pet-panel pet-ui" id="pet-panel" aria-labelledby="pet-title" hidden>
   <div class="bar"><img alt="" data-icon="pet"><h2 id="pet-title">Mini Pet</h2><button class="btn" id="pet-close-settings" type="button" aria-label="Close pet settings"><svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="2"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
   <form id="pet-form" novalidate>
-    <button class="btn apply" id="pet-upload-button" type="button" style="width:100%">Upload sprite sheet</button>
-    <input id="pet-sheet-file" type="file" accept="image/png,image/webp" hidden>
-    <input class="sunk" id="pet-url" type="url" autocomplete="url" hidden>
-    <button class="btn apply" id="pet-apply" type="submit" hidden>Apply</button>
+    <label for="pet-url">GIF image link</label>
+    <input class="sunk" id="pet-url" type="url" placeholder="https://example.com/pet.gif" autocomplete="url">
     <label class="tick"><input id="pet-resize-mode" type="checkbox">Resize mode</label>
     <label class="tick"><input id="pet-stop-motion" type="checkbox">Stop movement</label>
     <input id="pet-size" type="hidden" value="140"><output id="pet-size-value" hidden></output>
-    <div class="pet-actions"><button class="btn" id="pet-hide" type="button">Hide pet</button></div>
+    <div class="pet-actions"><button class="btn apply" id="pet-apply" type="submit">Apply</button><button class="btn" id="pet-hide" type="button">Hide pet</button></div>
     <p class="pet-error" id="pet-error" role="status" hidden></p>
   </form>
 </section>
@@ -1995,24 +1992,18 @@ if(memory.news!==false)openWindow("news");
 showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.custom=null;memory.wall="bronze";paintDesktop();remember()}return showWall("bronze")}).then(paintSettings);
 </script>
 <script>
-/* Mini pet: upload-and-animate 4x4 sprite sheets, roaming, and resizing. */
+/* Mini pet: roaming, draggable placement, and a separate resize mode. */
 (() => {
   const toggle=document.getElementById('pet-toggle'),panel=document.getElementById('pet-panel');
   const input=document.getElementById('pet-url'),form=document.getElementById('pet-form');
-  const sheetInput=document.getElementById('pet-sheet-file'),uploadButton=document.getElementById('pet-upload-button');
   const error=document.getElementById('pet-error'),pet=document.getElementById('mini-pet'),image=document.getElementById('pet-image');
   const resizeMode=document.getElementById('pet-resize-mode'),stopMotion=document.getElementById('pet-stop-motion'),size=document.getElementById('pet-size'),sizeValue=document.getElementById('pet-size-value'),handle=document.getElementById('pet-resize-handle');
   const key='danielgxmes-mini-pet-v1',motion=matchMedia('(prefers-reduced-motion: reduce)');
-  let pending=null,savedUrl='',savedSprite='',spriteAspect=1,spriteTimer=null,spriteReactionTimer=null,spriteToken=0;
-  let roamTimer=null,drag=null,panelTimer=null,savedPosition=null,suspended=false;
-  function save(visible){
-    if(suspended)return true;
-    try{localStorage.setItem(key,JSON.stringify({url:savedUrl,spriteSheet:savedSprite,visible,size:+size.value,resizeMode:resizeMode.checked,stopMotion:stopMotion.checked,position:savedPosition}));return true}
-    catch(e){return false}
-  }
+  let pending=null,savedUrl='',roamTimer=null,drag=null,panelTimer=null,savedPosition=null,suspended=false;
+  function save(visible){if(suspended)return;try{localStorage.setItem(key,JSON.stringify({url:savedUrl,visible,size:+size.value,resizeMode:resizeMode.checked,stopMotion:stopMotion.checked,position:savedPosition}))}catch(e){}}
   function setPanel(open){
     clearTimeout(panelTimer);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close mini pet settings':'Open mini pet settings');
-    if(open){panel.hidden=false;panel.classList.remove('closing','opening');void panel.offsetWidth;panel.classList.add('opening');uploadButton.focus({preventScroll:true})}
+    if(open){panel.hidden=false;panel.classList.remove('closing','opening');void panel.offsetWidth;panel.classList.add('opening');input.focus({preventScroll:true})}
     else if(!panel.hidden){panel.classList.remove('opening');if(motion.matches){panel.hidden=true;panel.classList.remove('closing')}else{panel.classList.add('closing');panelTimer=setTimeout(()=>{panel.hidden=true;panel.classList.remove('closing')},280)}}
   }
   function setError(text){error.textContent=text;error.hidden=!text}
@@ -2020,25 +2011,6 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
   var glide;
   function put(x,y){glide?.cancel();pet.style.left=clamp(x,innerWidth-pet.offsetWidth)+'px';pet.style.top=clamp(y,innerHeight-pet.offsetHeight)+'px';pet.style.bottom='auto';pet.style.right='auto'}
   function stopRoam(){clearTimeout(roamTimer);roamTimer=null}
-  function stopSpriteAnimation(){clearInterval(spriteTimer);clearTimeout(spriteReactionTimer);spriteTimer=null;spriteReactionTimer=null}
-  function paintSpriteFrame(frame){
-    if(!savedSprite)return;
-    const col=frame%4,row=Math.floor(frame/4);
-    pet.style.backgroundPosition=(col/3*100)+'% '+(row/3*100)+'%';
-  }
-  function startSpriteAnimation(){
-    stopSpriteAnimation();
-    if(!savedSprite||pet.hidden||motion.matches||document.hidden)return;
-    let frame=0;paintSpriteFrame(frame);
-    spriteTimer=setInterval(()=>{frame=(frame+1)%4;paintSpriteFrame(frame)},280);
-  }
-  function reactToPet(){
-    if(!savedSprite||pet.hidden||resizeMode.checked)return;
-    stopSpriteAnimation();
-    const reactions=[4,5,6,7,8,9,10,11,12,13,14,15];
-    paintSpriteFrame(reactions[Math.floor(Math.random()*reactions.length)]);
-    spriteReactionTimer=setTimeout(startSpriteAnimation,1200);
-  }
   function freeze(){const r=pet.getBoundingClientRect();pet.style.transition='none';put(r.left,r.top)}
   function rememberPosition(){if(pet.hidden)return;const r=pet.getBoundingClientRect(),maxX=Math.max(0,innerWidth-pet.offsetWidth),maxY=Math.max(0,innerHeight-pet.offsetHeight);savedPosition={x:maxX?clamp(r.left,maxX)/maxX:0,y:maxY?clamp(r.top,maxY)/maxY:0}}
   function scheduleRoam(delay=1200){stopRoam();if(suspended||pet.hidden||motion.matches||document.hidden||resizeMode.checked||stopMotion.checked)return;roamTimer=setTimeout(roam,delay)}
@@ -2046,6 +2018,7 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
     if(suspended||pet.hidden||motion.matches||document.hidden||resizeMode.checked||stopMotion.checked)return;
     if(drag){scheduleRoam(1200);return}
     const r=pet.getBoundingClientRect(),maxX=Math.max(0,innerWidth-pet.offsetWidth),maxY=Math.max(0,innerHeight-pet.offsetHeight);
+    // Across the entire viewport, including the top, bottom, and corners.
     const targetX=Math.random()*maxX,targetY=Math.random()*maxY;
     const distance=Math.hypot(targetX-r.left,targetY-r.top),duration=Math.max(4500,Math.min(22000,distance*32));
     freeze();pet.style.left=targetX+'px';pet.style.top=targetY+'px';
@@ -2053,69 +2026,24 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
     scheduleRoam(duration+50);
   }
   function setSize(px){
-    const aspect=savedSprite?spriteAspect:(image.naturalWidth&&image.naturalHeight?image.naturalHeight/image.naturalWidth:1);
+    const aspect=image.naturalWidth&&image.naturalHeight ? image.naturalHeight/image.naturalWidth : 1;
     const maxWidth=Math.max(40,Math.min(innerWidth*.6-10,(innerHeight*.6-10)/aspect));
     size.value=String(Math.round(Math.max(40,Math.min(maxWidth,px))));sizeValue.value=size.value+' px';sizeValue.textContent=size.value+' px';
     pet.style.setProperty('--pet-width',size.value+'px');
-    if(savedSprite){pet.style.width=size.value+'px';pet.style.height=(+size.value*aspect)+'px'}
-    else{pet.style.width='';pet.style.height=''}
-    if(!pet.hidden){const r=pet.getBoundingClientRect();put(r.left,r.top)}
-    save(!pet.hidden);
+    if(!pet.hidden){const r=pet.getBoundingClientRect();put(r.left,r.top)}save(!pet.hidden);
   }
-  function hidePet(){
-    pending=null;spriteToken++;stopRoam();stopSpriteAnimation();
-    if(!pet.hidden){freeze();rememberPosition()}
-    drag=null;pet.classList.remove('dragging','sprite-mode');
-    pet.style.backgroundImage='';pet.style.backgroundSize='';pet.style.backgroundPosition='';pet.style.backgroundRepeat='';
-    pet.style.width='';pet.style.height='';image.removeAttribute('src');pet.hidden=true;setError('');save(false);
-  }
+  function hidePet(){pending=null;stopRoam();if(!pet.hidden){freeze();rememberPosition()}drag=null;pet.classList.remove('dragging');image.removeAttribute('src');pet.hidden=true;setError('');save(false)}
   function showPet(url){
-    spriteToken++;stopSpriteAnimation();savedSprite='';spriteAspect=1;
-    pet.classList.remove('sprite-mode');pet.style.backgroundImage='';pet.style.backgroundSize='';pet.style.backgroundPosition='';pet.style.backgroundRepeat='';pet.style.width='';pet.style.height='';
     pending=url;stopRoam();if(!pet.hidden){freeze();rememberPosition()}setError('Loading image…');pet.hidden=true;
     image.onload=()=>{if(suspended||pending!==url)return;pending=null;savedUrl=url;pet.hidden=false;setError('');setSize(+size.value);save(true);requestAnimationFrame(()=>{if(!pet.hidden){freeze();if(savedPosition)put(savedPosition.x*Math.max(0,innerWidth-pet.offsetWidth),savedPosition.y*Math.max(0,innerHeight-pet.offsetHeight));scheduleRoam()}})};
-    image.onerror=()=>{if(pending!==url)return;pending=null;pet.hidden=true;image.removeAttribute('src');setError('Image could not load. Try a direct, publicly accessible image link.')};image.src=url;
+    image.onerror=()=>{if(pending!==url)return;pending=null;pet.hidden=true;image.removeAttribute('src');setError('Image could not load. Try a direct, publicly accessible GIF link.')};image.src=url;
   }
-  function showSprite(dataUrl){
-    const token=++spriteToken;
-    pending=null;stopRoam();stopSpriteAnimation();
-    if(!pet.hidden){freeze();rememberPosition()}
-    setError('Loading sprite sheet…');pet.hidden=true;
-    const testImage=new Image();
-    testImage.onload=()=>{
-      if(token!==spriteToken||suspended)return;
-      if(testImage.naturalWidth<4||testImage.naturalHeight<4){setError('That image is too small to be a 4 × 4 sprite sheet.');return}
-      savedSprite=dataUrl;savedUrl='';input.value='';spriteAspect=testImage.naturalHeight/testImage.naturalWidth;
-      image.removeAttribute('src');pet.classList.add('sprite-mode');
-      pet.style.backgroundImage='url("'+dataUrl+'")';pet.style.backgroundSize='400% 400%';pet.style.backgroundPosition='0% 0%';pet.style.backgroundRepeat='no-repeat';
-      pet.hidden=false;setError('');setSize(+size.value);paintSpriteFrame(0);
-      requestAnimationFrame(()=>{
-        if(pet.hidden||token!==spriteToken)return;
-        freeze();
-        if(savedPosition)put(savedPosition.x*Math.max(0,innerWidth-pet.offsetWidth),savedPosition.y*Math.max(0,innerHeight-pet.offsetHeight));
-        startSpriteAnimation();scheduleRoam();
-        if(!save(true))setError('Pet loaded, but this sheet is too large to save in this browser. It may reset when the page is refreshed.');
-      });
-    };
-    testImage.onerror=()=>{if(token===spriteToken){pet.hidden=true;setError('Could not read that image. Please choose a PNG or WebP 4 × 4 sprite sheet.')}};
-    testImage.src=dataUrl;
-  }
-  uploadButton.addEventListener('click',()=>sheetInput.click());
-  sheetInput.addEventListener('change',()=>{
-    const file=sheetInput.files&&sheetInput.files[0];if(!file)return;
-    if(!['image/png','image/webp'].includes(file.type)){setError('Please choose a PNG or WebP sprite sheet.');sheetInput.value='';return}
-    const reader=new FileReader();
-    reader.onload=()=>{if(typeof reader.result==='string')showSprite(reader.result);else setError('Could not read that file.')};
-    reader.onerror=()=>setError('Could not read that file. Please try again.');
-    reader.readAsDataURL(file);sheetInput.value='';
-  });
   toggle.addEventListener('click',()=>setPanel(panel.hidden||panel.classList.contains('closing')));
   document.getElementById('pet-close-settings').addEventListener('click',()=>{setPanel(false);toggle.focus({preventScroll:true})});
   document.getElementById('pet-hide').addEventListener('click',hidePet);
   form.addEventListener('submit',event=>{event.preventDefault();let url;try{url=new URL(input.value.trim());if(!['http:','https:'].includes(url.protocol))throw new Error()}catch(e){setError('Please enter a valid http or https image link.');return}showPet(url.href)});
   resizeMode.addEventListener('change',()=>{stopRoam();if(!pet.hidden)freeze();pet.classList.toggle('resizing-mode',resizeMode.checked);pet.setAttribute('aria-label',resizeMode.checked?'Mini pet. Use arrow keys to resize.':'Mini pet. Drag it or use arrow keys to move it.');document.querySelector('.pet-ui').classList.toggle('resizing',resizeMode.checked);save(!pet.hidden);if(!resizeMode.checked)scheduleRoam()});
   stopMotion.addEventListener('change',()=>{stopRoam();if(!pet.hidden)freeze();save(!pet.hidden);if(!stopMotion.checked)scheduleRoam()});
-  pet.addEventListener('click',reactToPet);
   pet.addEventListener('dragstart',event=>event.preventDefault());
   pet.addEventListener('pointerdown',event=>{
     if(event.button!==0)return;const resizing=resizeMode.checked;
@@ -2128,46 +2056,26 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
   function endDrag(event){if(!drag||event.pointerId!==drag.id)return;drag=null;pet.classList.remove('dragging');rememberPosition();save(!pet.hidden);scheduleRoam(1400)}
   pet.addEventListener('pointerup',endDrag);pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);
   pet.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();stopRoam();freeze();const step=event.shiftKey?30:12;if(resizeMode.checked){setSize(+size.value+(['ArrowRight','ArrowUp'].includes(event.key)?step:-step));return}const r=pet.getBoundingClientRect();put(r.left+(event.key==='ArrowRight'?step:event.key==='ArrowLeft'?-step:0),r.top+(event.key==='ArrowDown'?step:event.key==='ArrowUp'?-step:0));rememberPosition();save(true);scheduleRoam(2200)});
-  document.addEventListener('homepage-modal-state',event=>{if(pet.hidden)return;if(event.detail.open){stopRoam();stopSpriteAnimation();freeze()}else{startSpriteAnimation();scheduleRoam()}});
+  document.addEventListener('homepage-modal-state',event=>{if(pet.hidden)return;if(event.detail.open){stopRoam();freeze()}else scheduleRoam()});
   window.addEventListener('resize',()=>{if(!suspended&&!pet.hidden){stopRoam();freeze();setSize(+size.value);scheduleRoam()}});
-  document.addEventListener('visibilitychange',()=>{if(suspended)return;if(document.hidden){stopRoam();stopSpriteAnimation();if(!pet.hidden){freeze();rememberPosition();save(true)}}else if(!pet.hidden){startSpriteAnimation();scheduleRoam()}});
+  document.addEventListener('visibilitychange',()=>{if(suspended)return;if(document.hidden){stopRoam();if(!pet.hidden){freeze();rememberPosition();save(true)}}else if(!pet.hidden)scheduleRoam()});
   window.addEventListener('pagehide',()=>{if(!suspended&&!pet.hidden){rememberPosition();save(true)}});
-  if(motion.addEventListener)motion.addEventListener('change',()=>{if(!suspended&&!pet.hidden){stopRoam();freeze();startSpriteAnimation();scheduleRoam()}});
+  if(motion.addEventListener)motion.addEventListener('change',()=>{if(!suspended&&!pet.hidden){stopRoam();freeze();scheduleRoam()}});
   function restoreSavedPet(){
-    try{
-      const state=JSON.parse(localStorage.getItem(key)||'null');
-      if(!state)return;
-      if(Number.isFinite(state.size))size.value=Math.max(40,state.size);
-      if(state.position&&Number.isFinite(state.position.x)&&Number.isFinite(state.position.y))savedPosition={x:clamp(state.position.x,1),y:clamp(state.position.y,1)};
-      resizeMode.checked=state.resizeMode===true;stopMotion.checked=state.stopMotion===true;
-      pet.classList.toggle('resizing-mode',resizeMode.checked);
-      pet.setAttribute('aria-label',resizeMode.checked?'Mini pet. Use arrow keys to resize.':'Mini pet. Drag it or use arrow keys to move it.');
-      document.querySelector('.pet-ui').classList.toggle('resizing',resizeMode.checked);
-      if(typeof state.spriteSheet==='string'&&state.spriteSheet.startsWith('data:image/')){
-        savedSprite=state.spriteSheet;
-        if(state.visible)showSprite(savedSprite);
-        else{pending=null;pet.hidden=true;image.removeAttribute('src')}
-      }else if(typeof state.url==='string'){
-        const url=new URL(state.url);
-        if(['http:','https:'].includes(url.protocol)){
-          savedUrl=url.href;input.value=savedUrl;
-          if(state.visible)showPet(savedUrl);
-          else{pending=null;pet.hidden=true;image.removeAttribute('src')}
-        }
-      }
-    }catch(e){}
+  try{const state=JSON.parse(localStorage.getItem(key)||'null');if(state){if(Number.isFinite(state.size))size.value=Math.max(40,state.size);if(state.position&&Number.isFinite(state.position.x)&&Number.isFinite(state.position.y))savedPosition={x:clamp(state.position.x,1),y:clamp(state.position.y,1)};resizeMode.checked=state.resizeMode===true;stopMotion.checked=state.stopMotion===true;pet.classList.toggle('resizing-mode',resizeMode.checked);pet.setAttribute('aria-label',resizeMode.checked?'Mini pet. Use arrow keys to resize.':'Mini pet. Drag it or use arrow keys to move it.');document.querySelector('.pet-ui').classList.toggle('resizing',resizeMode.checked);if(typeof state.url==='string'){const url=new URL(state.url);if(['http:','https:'].includes(url.protocol)){savedUrl=url.href;input.value=savedUrl;if(state.visible)showPet(savedUrl);else{pending=null;pet.hidden=true;image.removeAttribute('src')}}}}}catch(e){}
   }
   window.addEventListener('danielgxmes-navigation',event=>{
     if(event.detail?.active){
-      stopRoam();stopSpriteAnimation();if(!pet.hidden){freeze();rememberPosition();save(true)}
-      pending=null;spriteToken++;drag=null;pet.classList.remove('dragging');setPanel(false);suspended=true;
+      stopRoam();if(!pet.hidden){freeze();rememberPosition();save(true)}
+      pending=null;drag=null;pet.classList.remove('dragging');setPanel(false);suspended=true;
     }else{
       suspended=false;stopRoam();pending=null;pet.hidden=true;restoreSavedPet();
     }
   });
   restoreSavedPet();
   sizeValue.value=size.value+' px';sizeValue.textContent=sizeValue.value;pet.style.setProperty('--pet-width',size.value+'px');
-})();</script>
+})();
+</script>
 
 
 
