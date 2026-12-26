@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="header-settings-reset-only">
+(() => {
+  // One-time reset of the shared header setting only.
+  const HEADER_KEY = "danielgxmes-header-v1";
+  const RESET_KEY = "danielgxmes-header-reset-v2";
+  try {
+    if (localStorage.getItem(RESET_KEY) !== "1") {
+      localStorage.removeItem(HEADER_KEY);
+      localStorage.setItem(RESET_KEY, "1");
+    }
+  } catch {}
+})();
+</script>
 <script>try{if(window.parent!==window)document.documentElement.classList.add('dg-home-embedded')}catch(_){}</script>
 
 <meta charset="UTF-8">
@@ -2115,7 +2128,7 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 		errorText = $("header-error"),
 		banner = document.querySelector(".section-banner"),
 		subtitle = document.querySelector(".banner-subtitle");
-	let settings = { suffix: "SUGGESTIONS", image: DEFAULT_IMAGE, hideIcon: false },
+	let settings = { suffix: "GAMES", image: DEFAULT_IMAGE, hideIcon: false },
 		previousFocus = null,
 		closingTimer = null,
 		shownImage = "";
