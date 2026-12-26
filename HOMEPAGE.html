@@ -3,8 +3,7 @@
 <head>
 <script id="header-settings-reset-only">
 (() => {
-  // One-time migration: reset only the shared header customization.
-  // Every other localStorage setting and account value is left untouched.
+  // One-time reset of the shared header customization only.
   const HEADER_KEY = "danielgxmes-header-v1";
   const RESET_KEY = "danielgxmes-header-reset-v2";
   try {
@@ -452,7 +451,7 @@ body.dragging iframe{pointer-events:none}
 <body>
 
 <!-- The launcher looks for the id "mainFrame" to know the homepage has loaded, so keep it.
-     Games, Movies, Rankings, Gallery and Suggestions come from the launcher (dgPage) and open in windows. -->
+     Games, Movies, Rankings, Gallery, Suggestions and Donations open in windows. -->
 <main id="mainFrame" class="desk">
   <div class="wall" id="wall" aria-hidden="true"></div>
   <nav class="icons" id="icons" aria-label="Desktop"></nav>
@@ -546,7 +545,7 @@ const ICONS=[
  {id:"notepad",label:"Notepad",open:"notepad"},
  {id:"suggestions",label:"Suggestions",open:"page:suggestions"},
  {id:"fanart",label:"Fanart",soon:true},
- {id:"donations",label:"Donations",soon:true},
+ {id:"donations",label:"Donations",open:"page:donations"},
  {id:"methods",label:"Methods",soon:true}
 ];
 /* These are not on the desktop, they sit in Start > Others. */
@@ -1377,7 +1376,8 @@ function maximize({win}){
   return{transformOrigin:"0 0",transform:`translate(${(x-o.x)/o.w-(d.left-b.left)}px,${(y-o.y)/o.h-(d.top-b.top)}px) scale(${z/o.w},${z/o.h})`};
  }),time));
 }
-/* The launcher already has the pages; without it they come straight from GitHub. */
+/* Games and Suggestions stay pinned to their verified matching versions.
+   Donations is loaded directly because the outer launcher does not own that route. */
 const LATEST_GAMES_SUGGESTIONS_COMMIT = "ef5f174af8aa196cceb3d9794f45a8adc9e0f48d";
 async function pageSource(name){
  if(name==="games"||name==="suggestions"){
@@ -1386,15 +1386,23 @@ async function pageSource(name){
   if(!answer.ok)throw Error("HTTP "+answer.status+" loading "+file);
   return answer.text();
  }
- if(IN_LAUNCHER&&typeof parent.dgPage==="function")return parent.dgPage(name);
+ if(name==="donations"){
+  const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/DONATIONS.html",{cache:"no-store",signal:AbortSignal.timeout(20000)});
+  if(!answer.ok)throw Error("HTTP "+answer.status+" loading DONATIONS.html");
+  return answer.text();
+ }
+ if(IN_LAUNCHER&&typeof parent.dgPage==="function")return await parent.dgPage(name);
  const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/"+name.toUpperCase()+".html",{cache:"no-store",signal:AbortSignal.timeout(20000)});
  if(!answer.ok)throw Error("HTTP "+answer.status);
  return answer.text();
 }
 /* The saved pages carry several copies of the same hosting scripts. They only cost time here. */
 function tidy(html){
- let seen=0;
- return html.replace(/<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[\s\S]*?<\/script>/g,"").replace(/<script\b[^>]*static\.cloudflareinsights\.com[^>]*><\/script>/g,tag=>seen++?"":tag);
+ // Remove Cloudflare analytics and injected challenge bootstrap scripts. They are
+ // unnecessary for the site and break previews opened from file:// URLs.
+ return html
+  .replace(/<script\b(?=[^>]*static\.cloudflareinsights\.com)[^>]*>[\s\S]*?<\/script>/gi,"")
+  .replace(/<script\b[^>]*>(?:(?!<\/script>)[\s\S])*(?:cdn-cgi\/challenge-platform|__CF\$cv\$params)(?:(?!<\/script>)[\s\S])*<\/script>/gi,"");
 }
 /* Pictures written into a page as text make it huge, and all of it is read again on every opening.
    They are turned into real files in memory once, and the page only gets their addresses. */
@@ -1442,7 +1450,7 @@ setTimeout(async()=>{
  const soon=(href,as)=>{const hint=document.createElement("link");hint.rel="prefetch";hint.as=as;hint.href=href;if(as==="font")hint.crossOrigin="";document.head.append(hint)};
  soon("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js","script");
  for(const font of["gh/ItzJeans/DanielGxmes-Files@66a265b16f7b6c1ceeae3a682541ca53464b0800/inter-latin.woff2","npm/@fontsource-variable/roboto@5.3.1/files/roboto-latin-wght-normal.woff2","npm/@fontsource-variable/open-sans@5.3.1/files/open-sans-latin-wght-normal.woff2"])soon("https://cdn.jsdelivr.net/"+font,"font");
- for(const name of["games","movies","rankings","gallery","suggestions"])await getPage(name).catch(()=>{});
+ for(const name of["games","movies","rankings","gallery","suggestions","donations"])await getPage(name).catch(()=>{});
 },1500);
 /* Resting the mouse on an icon (or pressing it) opens its page out of sight, so it is ready by the time of the click.
    Only one is kept waiting, and it is thrown away if nobody opens it. */
@@ -1861,7 +1869,7 @@ function foldOthers(open){others.classList.toggle("open",open);othersButton.setA
 foldOthers(false);
 othersButton.addEventListener("click",()=>foldOthers(!others.classList.contains("open")));
 others.addEventListener("transitionend",event=>{if(event.target===others&&others.classList.contains("open"))others.scrollIntoView({block:"nearest",behavior:"smooth"})});
-$id("start-entries").append(...["games","movies","rankings","gallery","suggestions"].map(id=>launcherItem(byId(id),"entry")),split(),...["news","people"].map(id=>launcherItem(byId(id),"entry")),split(),othersButton,others,split(),launcherItem(byId("pet"),"entry"),launcherItem({id:"settings",label:"Settings",open:"settings"},"entry"),launcherItem({id:"logoff",label:"Log Off",open:"logoff"},"entry"));
+$id("start-entries").append(...["games","movies","rankings","gallery","suggestions","donations"].map(id=>launcherItem(byId(id),"entry")),split(),...["news","people"].map(id=>launcherItem(byId(id),"entry")),split(),othersButton,others,split(),launcherItem(byId("pet"),"entry"),launcherItem({id:"settings",label:"Settings",open:"settings"},"entry"),launcherItem({id:"logoff",label:"Log Off",open:"logoff"},"entry"));
 placeIcons();
 for(const[label,action]of[["Bigger Icons","bigger"],["Smaller Icons","smaller"],["Arrange Icons","arrange"],["Mini Pet","pet"],["Settings","settings"]]){const b=document.createElement("button");b.type="button";b.className="entry";b.textContent=label;b.dataset.open=action;b.style.setProperty("--n",quickMenu.childElementCount);quickMenu.append(b)}
 let quickTimer=0;
@@ -2068,8 +2076,8 @@ showWall(memory.wall).catch(()=>{if(memory.custom&&!memory.custom.url){memory.cu
   sizeValue.value=size.value+' px';sizeValue.textContent=sizeValue.value;pet.style.setProperty('--pet-width',size.value+'px');
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f5e0525e9fc2f3',t:'MTc5ODE4MTA1Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f5e0525e9fc2f3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fb420bff3cc307',t:'MTc5ODIzNzQ4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fb420bff3cc307',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+
+
+
 </body>
 </html>
