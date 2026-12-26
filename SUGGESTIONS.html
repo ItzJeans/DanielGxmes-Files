@@ -14,6 +14,18 @@
   } catch {}
 })();
 </script>
+<script id="suggestions-header-reset-only">
+(() => {
+  const HEADER_KEY = "danielgxmes-header-suggestions-v1";
+  const RESET_KEY = "danielgxmes-suggestions-header-reset-v1";
+  try {
+    if (localStorage.getItem(RESET_KEY) !== "1") {
+      localStorage.removeItem(HEADER_KEY);
+      localStorage.setItem(RESET_KEY, "1");
+    }
+  } catch {}
+})();
+</script>
 <script>try{if(window.parent!==window)document.documentElement.classList.add('dg-home-embedded')}catch(_){}</script>
 
 <meta charset="UTF-8">
@@ -1684,6 +1696,15 @@ function showHeaderPicture(banner, link) {
 }
 </style>
 
+<style id="suggestions-header-motion-runtime">
+/* The dialog animation is driven by the page script so it works in the embedded desktop too. */
+.header-dialog:before,
+.header-dialog.closing:before,
+.header-dialog-card,
+.header-dialog.closing .header-dialog-card{
+  animation:none!important;
+}
+</style>
 </head>
 <body>
 <a class="topbar" href="https://sites.google.com/view/danielsgxmes/" aria-label="DanielGxmes home">
@@ -2136,7 +2157,6 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 		subtitle = document.querySelector(".banner-subtitle");
 	let settings = { suffix: "SUGGESTIONS", image: DEFAULT_IMAGE, hideIcon: false },
 		previousFocus = null,
-		closingTimer = null,
 		shownImage = "";
 
 	function webUrl(text) {
@@ -2170,9 +2190,47 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 		restoreButton.hidden = !settings.hideIcon;
 	}
 
+	let dialogAnimations = [];
+
+	function stopDialogAnimations() {
+		for (const animation of dialogAnimations) {
+			try { animation.cancel(); } catch {}
+		}
+		dialogAnimations = [];
+	}
+
+	function playDialogAnimation(opening) {
+		if (prefersReducedMotion() || typeof dialog.animate !== "function") return Promise.resolve();
+		const card = dialog.querySelector(".header-dialog-card");
+		if (!card || typeof card.animate !== "function") return Promise.resolve();
+
+		const backdrop = dialog.animate(
+			opening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+			{ duration: opening ? 260 : 240, easing: "ease-out", fill: "forwards" }
+		);
+		const panel = card.animate(
+			opening
+				? [
+					{ opacity: 0, transform: "translateY(18px) scale(.95)" },
+					{ opacity: 1, transform: "translateY(0) scale(1)" }
+				]
+				: [
+					{ opacity: 1, transform: "translateY(0) scale(1)" },
+					{ opacity: 0, transform: "translateY(12px) scale(.97)" }
+				],
+			{
+				duration: opening ? 400 : 280,
+				easing: opening ? "cubic-bezier(.22,1,.36,1)" : "cubic-bezier(.4,0,.7,.2)",
+				fill: "forwards"
+			}
+		);
+		dialogAnimations = [backdrop, panel];
+		return Promise.all(dialogAnimations.map((animation) => animation.finished.catch(() => {}))).then(() => {});
+	}
+
 	function openDialog() {
 		if (settings.hideIcon) return;
-		clearTimeout(closingTimer);
+		stopDialogAnimations();
 		previousFocus = document.activeElement;
 		dialog.classList.remove("closing");
 		dialog.hidden = false;
@@ -2180,20 +2238,24 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 		imageInput.value = settings.image;
 		hideIconInput.checked = settings.hideIcon;
 		errorText.hidden = true;
+		playDialogAnimation(true);
 		$("header-close").focus({ preventScroll: true });
 	}
 
 	function closeDialog() {
 		if (dialog.hidden || dialog.classList.contains("closing")) return;
+		stopDialogAnimations();
 		dialog.classList.add("closing");
 		const finish = () => {
+			if (!dialog.classList.contains("closing")) return;
 			dialog.hidden = true;
 			dialog.classList.remove("closing");
+			stopDialogAnimations();
 			const canFocusPrevious = previousFocus?.isConnected && !previousFocus.hidden;
 			(canFocusPrevious ? previousFocus : $("pet-toggle")).focus({ preventScroll: true });
 		};
 		if (prefersReducedMotion()) finish();
-		else closingTimer = setTimeout(finish, 280);
+		else playDialogAnimation(false).then(finish);
 	}
 
 	function showError(message) {
