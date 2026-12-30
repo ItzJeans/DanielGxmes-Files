@@ -1601,23 +1601,17 @@ function maximize({win}){
 }
 /* Games and Suggestions stay pinned to their verified matching versions.
    Donations is loaded directly because the outer launcher does not own that route. */
-const LATEST_GAMES_SUGGESTIONS_COMMIT = "bdcfca68bfdc7358e3a0ae4031354db360677db5";
+/* Every page comes from the newest upload on GitHub. The launcher's saved copy is only a spare. */
 async function pageSource(name){
- if(name==="games"||name==="suggestions"){
-  const file=name.toUpperCase()+".html";
-  const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/"+LATEST_GAMES_SUGGESTIONS_COMMIT+"/"+file,{cache:"no-store",signal:AbortSignal.timeout(20000)});
+ const file=name.toUpperCase()+".html";
+ try{
+  const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/"+file,{cache:"no-cache",signal:AbortSignal.timeout(20000)});
   if(!answer.ok)throw Error("HTTP "+answer.status+" loading "+file);
-  return answer.text();
+  return await answer.text();
+ }catch(error){
+  if(IN_LAUNCHER&&typeof parent.dgPage==="function")return await parent.dgPage(name);
+  throw error;
  }
- if(name==="donations"){
-  const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/DONATIONS.html",{cache:"no-store",signal:AbortSignal.timeout(20000)});
-  if(!answer.ok)throw Error("HTTP "+answer.status+" loading DONATIONS.html");
-  return answer.text();
- }
- if(IN_LAUNCHER&&typeof parent.dgPage==="function")return await parent.dgPage(name);
- const answer=await fetch("https://raw.githubusercontent.com/ItzJeans/DanielGxmes-Files/main/"+name.toUpperCase()+".html",{cache:"no-store",signal:AbortSignal.timeout(20000)});
- if(!answer.ok)throw Error("HTTP "+answer.status);
- return answer.text();
 }
 /* The saved pages carry several copies of the same hosting scripts. They only cost time here. */
 function tidy(html){
