@@ -497,7 +497,7 @@ body.dragging iframe{pointer-events:none}
    THINGS YOU CAN EDIT
    ===================================================================== */
 /* Shown in the top right corner of the desktop.  2 = the whole site is redesigned . 01 = something new . 01 = a small fix or change */
-const VERSION="2.02.12";
+const VERSION="2.02.13";
 const ANNOUNCEMENT={
  image:"https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExc3FkMXAwYXYzNHBpZ2hvbWo4c3ZmeThyMnM0cWtmZ2VjanNlNzBmNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/K55kOyhb68bW9o7Mnv/giphy.gif",
  text:"New style for the New Years omag and more customization 🤯"
@@ -855,7 +855,7 @@ function setupNotepad(win){
  const save=()=>{try{localStorage.setItem(KEY,box.value)}catch(error){}};
  const setSize=n=>{size=Math.max(12,Math.min(120,n));box.style.fontSize=size+"px";try{localStorage.setItem(SIZE_KEY,String(size))}catch(error){}};
  const fits=()=>box.scrollHeight<=box.clientHeight+2;
- const START="We luv Mora ♡";try{const kept=localStorage.getItem(KEY);box.value=kept===null?START:kept}catch(error){box.value=START}
+ const START="We luv Daniel";try{const kept=localStorage.getItem(KEY);box.value=kept===null||kept==="We luv Mora ♡"?START:kept;if(kept===null||kept==="We luv Mora ♡")localStorage.setItem(KEY,START)}catch(error){box.value=START}
  try{const saved=Number(localStorage.getItem(SIZE_KEY));if(saved)size=saved}catch(error){}
  setSize(size);
  const wrap=box.closest(".np").parentElement;if(wrap&&wrap!==win){wrap.style.display="flex";wrap.style.flexDirection="column";wrap.style.flex="1 1 auto";wrap.style.minHeight="0"}
