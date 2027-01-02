@@ -934,7 +934,61 @@ function render(animate=false){
 }
 
 /* Giphy's pictures as small videos, with the GIF as the spare. The still picture behind shows until it is ready. */
-function movingPicture(link,name=''){const gif=()=>{const image=el('img');image.src=link;image.alt=name;image.draggable=false;image.onerror=()=>image.remove();return image};const id=/^https:\/\/media\d*\.giphy\.com\/media\/(\w+)\/giphy\.gif$/.exec(link)?.[1];if(!id)return gif();const film=el('video');film.muted=film.defaultMuted=film.loop=film.autoplay=film.playsInline=film.disablePictureInPicture=film.disableRemotePlayback=true;film.tabIndex=-1;film.setAttribute('aria-label',name);film.onerror=()=>film.replaceWith(gif());film.src='https://media.giphy.com/media/'+id+'/giphy.mp4';return film}
+const movieGifObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+ for (const entry of entries) {
+  const video = entry.target;
+  if (entry.isIntersecting && !document.hidden && video.isConnected) {
+   if (!video.hasAttribute("src")) video.src = video.dataset.mhGifSrc;
+   video.play().catch(() => {});
+  } else {
+   video.pause();
+   if (!video.isConnected) movieGifObserver.unobserve(video);
+   else if (video.hasAttribute("src")) {
+    video.removeAttribute("src");
+    video.load();
+   }
+  }
+ }
+}, { rootMargin: "120px", threshold: 0.01 }) : null;
+document.addEventListener("visibilitychange", () => {
+ document.querySelectorAll("video[data-mh-gif-src]").forEach(video => {
+  if (document.hidden) video.pause();
+  else if (movieGifObserver) {
+   movieGifObserver.unobserve(video);
+   movieGifObserver.observe(video);
+  } else video.play().catch(() => {});
+ });
+});
+function movingPicture(link,name='') {
+ const gif = () => {
+  const image = el('img');
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.src = link;
+  image.alt = name;
+  image.draggable = false;
+  image.onerror = () => image.remove();
+  return image;
+ };
+ const id = /^https:\/\/media\d*\.giphy\.com\/media\/(\w+)\/giphy\.gif$/.exec(link)?.[1];
+ if (!id) return gif();
+ const film = el('video');
+ film.muted = film.defaultMuted = film.loop = film.playsInline = film.disablePictureInPicture = film.disableRemotePlayback = true;
+ film.tabIndex = -1;
+ film.preload = 'none';
+ film.dataset.mhGifSrc = 'https://media.giphy.com/media/' + id + '/giphy.mp4';
+ film.setAttribute('aria-label', name);
+ film.onerror = () => {
+  movieGifObserver?.unobserve(film);
+  film.replaceWith(gif());
+ };
+ if (movieGifObserver) movieGifObserver.observe(film);
+ else {
+  film.autoplay = true;
+  film.src = film.dataset.mhGifSrc;
+ }
+ return film;
+}
 function renderNow(animate=false){const isFeedback=cat==='feedback';fbHeaderMode(isFeedback);$('mh-title').hidden=isFeedback;$('mh-rail').hidden=isFeedback;$('fb-section').hidden=!isFeedback;if(isFeedback){fbShow();return}const q=$('mh-q').value.trim().toLowerCase();let list=MEDIA.filter(s=>q?s.category!=='favorites'&&s.name.toLowerCase().includes(q):s.category===cat);if(q&&hidden.name.toLowerCase().startsWith(q.replace(/\s/g,'')))list.push(hidden);document.querySelectorAll('.mh-tab').forEach(b=>b.setAttribute('aria-pressed',String(!q&&b.dataset.k===cat)));$('mh-title').textContent=q?'🔍 Search results':cats[cat].icon+' '+cats[cat].label+(cat==='favorites'?'':' sources');const rail=$('mh-rail');const count=el('span','mh-source-count',list.length+' '+(q?'result':cat==='favorites'?'favorite':'source')+(list.length===1?'':'s'));$('mh-title').append(count);rail.replaceChildren();rail.classList.toggle('mh-favorites',list.length>0&&list.every(s=>s.category==='favorites'));if(!list.length){const empty=el('div','mh-empty');empty.append(el('span','mh-empty-symbol','⌕'),el('strong','','No sources found'),el('p','',"Try another source name, or clear your search."));const reset=el('button','mh-reset','Clear search');reset.type='button';reset.onclick=()=>{$('mh-q').value='';render();$('mh-q').focus()};empty.append(reset);rail.append(empty);return}list.forEach((s,i)=>{let b=el('button',s.category==='favorites'?'mh-favorite':'mh-src');b.type='button';if(animate)b.classList.add('mh-anim');b.style.setProperty('--i',i);if(s.category==='favorites'){const picture=el('div','mh-picture');picture.style.backgroundImage='url('+JSON.stringify(s.fallback)+')';picture.append(movingPicture(s.image,s.name));b.append(picture,el('div','mh-favorite-name',s.name));b.setAttribute('aria-label','View why Daniel likes '+s.name)}else{if(s.icon){const img=el('img');img.src=s.icon;img.alt='';img.loading='lazy';img.onerror=()=>fbIconFallback(img);b.append(img)}const text=el('div');text.append(el('b','',s.name),el('small','',s===hidden?'Hidden source':(q?cats[s.category].label+' · ':'')+'Click to view details'));if(s.instructions){b.classList.add('mh-has-setup');b.title=s.name+' · Server setup required';text.lastElementChild.textContent=(q?cats[s.category].label+' · ':'')+'View server instructions'}b.append(text)}b.onclick=()=>open(s);rail.append(b)})}
 function clearCountdown(){clearInterval(countdown);countdown=null;ready=false;$('mh-open').removeAttribute('href');$('mh-open').setAttribute('aria-disabled','true');$('mh-open').tabIndex=-1}
 let deskPick=null;
