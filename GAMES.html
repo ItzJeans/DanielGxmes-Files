@@ -2564,12 +2564,12 @@ function makeReelObserver() {
 	});
 }
 
-const pageObserver = null, // every still in the list loads at once, ahead of scrolling
+const pageObserver = "IntersectionObserver" in window ? watchImages({ rootMargin: "360px 0px", threshold: 0.01 }, (image, visible) => { if (visible) { if (!image.src) image.src = rendition(image.dataset.src || ""); } else if (image.hasAttribute("src")) image.removeAttribute("src"); }) : null,
 	reelObserver = makeReelObserver();
 
 function manageImage(image, source, observer) {
 	image.dataset.src = source;
-	image.loading = "eager";
+	image.loading = "lazy";
 	image.decoding = "async";
 	image.draggable = false;
 	managedImages.set(image, observer);
@@ -2608,17 +2608,7 @@ document.addEventListener("visibilitychange", () => {
 	});
 });
 
-// Fetch the other tabs' stills quietly, so switching tabs or searching is quick too.
-addEventListener("load", () =>
-	setTimeout(() => {
-		if (navigator.connection?.saveData) return;
-		for (const game of games) {
-			const image = new Image();
-			image.fetchPriority = "low";
-			image.src = rendition(game.image || "");
-		}
-	}, 1500),
-);
+// Thumbnails load shortly before entering the viewport; off-screen tabs are not preloaded.
 
 function makeCardImage(card, game) {
 	let image = card.querySelector("img");
