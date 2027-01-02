@@ -1733,7 +1733,7 @@ function showHeaderPicture(banner, link) {
     <div class="announce-meta"><small>The Suggestions Manager</small></div>
   </div>
   <div class="announcement-visual" id="announcementVisual">
-    <img class="announcement-image" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExdnIxOGFhcTB6MzZsajR2Znl4aXVzbDFpZXRldGxvNWU0YTNmdzdudSZlcD12MV9naWZzX3JlbGF0ZWQmY3Q9Zw/iVp1S17Yr9VS5gXvsl/200_s.gif" alt="Announcement artwork" width="320" height="200" loading="lazy" decoding="async" fetchpriority="low">
+    <img class="announcement-image" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExdnIxOGFhcTB6MzZsajR2Znl4aXVzbDFpZXRldGxvNWU0YTNmdzdudSZlcD12MV9naWZzX3JlbGF0ZWQmY3Q9Zw/iVp1S17Yr9VS5gXvsl/200_s.gif" alt="Announcement artwork" width="320" height="200" loading="eager" decoding="async" fetchpriority="high">
   </div>
 </section>
 <div id="hub-panel" role="region" aria-label="Community suggestions"><div class="section-head suggestion-heading"><h2><span aria-hidden="true">💬</span> COMMUNITY SUGGESTIONS</h2><div class="grow"></div><div class="sort-label"><span class="sort-caption">SORT</span><div class="sort-dd" id="sortDd"><button type="button" class="sort-btn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false"><span id="sortLabel">Newest first</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button><ul class="sort-list" id="sortList" role="listbox"><li role="option" data-value="newest" tabindex="0" aria-selected="true">Newest first</li><li role="option" data-value="comments" tabindex="0" aria-selected="false">Most discussed</li><li role="option" data-value="lowest" tabindex="0" aria-selected="false">Lowest rated</li><li role="option" data-value="highest" tabindex="0" aria-selected="false">Highest rated</li></ul></div><select id="sortSelect" hidden aria-label="Sort suggestions"><option value="newest">Newest first</option><option value="comments">Most discussed</option><option value="lowest">Lowest rated</option><option value="highest">Highest rated</option></select></div><button class="btn btn-primary suggest-small" id="suggestOpen">＋ SUGGEST</button><span class="count hidden" id="suggestionCount">3 suggestions</span></div>
@@ -1772,7 +1772,7 @@ let pendingAccountAction=null,accountFlow=null;
 const pf=id=>P.get(id)||{username:'Unknown',avatar_url:null,role:'member'};
 const initials=n=>(String(n||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,2)||'?').toUpperCase();
 const imgOk=u=>{if(typeof u!=='string')return false;if(u.startsWith('data:image/'))return true;try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'}catch{return false}};
-const avatarMarkup=p=>imgOk(p.avatar_url)?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy" decoding="async">`:esc(initials(p.username));
+const avatarMarkup=p=>imgOk(p.avatar_url)?`<img src="${esc(p.avatar_url)}" alt="" loading="eager" decoding="async">`:esc(initials(p.username));
 const badge=p=>p.role==='owner'?'<span class="owner-badge">✦ OWNER</span>':p.role==='admin'?'<span class="owner-badge">ADMIN</span>':'';
 const when=t=>{const m=Math.max(1,Math.floor((Date.now()-t)/6e4));return m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'};
 const expired=s=>Date.now()-s.created>=WEEK;
@@ -1780,7 +1780,7 @@ const voteCounts=v=>{const a=Object.values(v||{});return{likes:a.filter(x=>x===1
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function openModal(id){const m=$(id);m.classList.remove('closing');m.classList.add('show')}
 function closeModal(id){const m=$(id);if(!m.classList.contains('show'))return;m.classList.add('closing');setTimeout(()=>m.classList.remove('show','closing'),760)}
-function paintAvatar(el,url,name){el.innerHTML=imgOk(url)?`<img src="${esc(url)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initials(name))}
+function paintAvatar(el,url,name){el.innerHTML=imgOk(url)?`<img src="${esc(url)}" alt="" loading="eager" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initials(name))}
 function paintTop(){$('topUsername').textContent=me.name||'Guest';paintAvatar($('topAvatar'),me.avatar,me.name||'?')}
 async function needProfile(nextAction){
  if(typeof nextAction==='function')pendingAccountAction=nextAction;
@@ -1924,7 +1924,7 @@ function pfpLayout(i,animate=true){const sc=$('pfpScroller'),tr=$('pfpTrack'),k=
  $('pfpPrev').disabled=i<=0;$('pfpNext').disabled=i>=k.length-1}
 function pfpPop(){const a=$('profileAvatar');a.classList.remove('pfp-pop');void a.offsetWidth;a.classList.add('pfp-pop')}
 function renderPfp(from){const nm=$('usernameInput').value||me.name;
- $('pfpTrack').innerHTML=[null,...modalGal].map((u,i)=>`<button type="button" class="pfp-slide${fresh.has(u)?' is-new':''}" data-i="${i}" aria-label="${u?'Picture '+i:'Initials'}"><span class="avatar">${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`:esc(initials(nm))}</span></button>`).join('');
+ $('pfpTrack').innerHTML=[null,...modalGal].map((u,i)=>`<button type="button" class="pfp-slide${fresh.has(u)?' is-new':''}" data-i="${i}" aria-label="${u?'Picture '+i:'Initials'}"><span class="avatar">${u?`<img src="${esc(u)}" alt="" loading="eager" decoding="async">`:esc(initials(nm))}</span></button>`).join('');
  const i=slideIdx();pfpLayout(from==null?i:from,false);void $('pfpTrack').offsetWidth;if(from!=null&&from!==i)pfpLayout(i,true)}
 function pfpSet(i,animate=true){i=Math.max(0,Math.min(modalGal.length,i));const v=i?modalGal[i-1]:null,changed=v!==sel;sel=v;pfpLayout(i,animate);paintSel();if(changed)pfpPop()}
 (()=>{const sc=$('pfpScroller'),tr=$('pfpTrack');let x0=0,t0=0,base=0,down=false,moved=false,pid=null,wl=0;
