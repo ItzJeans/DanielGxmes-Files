@@ -961,7 +961,7 @@ document.addEventListener("visibilitychange", () => {
 function movingPicture(link,name='') {
  const gif = () => {
   const image = el('img');
-  image.loading = 'lazy';
+  image.loading = 'eager';
   image.decoding = 'async';
   image.src = link;
   image.alt = name;
