@@ -805,7 +805,7 @@ const preview = document.getElementById("accountAvatarPreview");
 const quota = document.getElementById("avatarQuota");
 const pick = document.getElementById("avatarPickBtn");
 const url = avatarUrl(currentUserProfile?.avatar_path);
-if(preview) preview.innerHTML = url ? `<img src="${escapeHtml(url)}" loading="lazy" decoding="async" alt="Your profile picture">` : "👤";
+if(preview) preview.innerHTML = url ? `<img src="${escapeHtml(url)}" loading="eager" decoding="async" alt="Your profile picture">` : "👤";
 const left = Math.max(0, AVATAR_LIMIT - avatarUploadsUsed);
 if(quota){
 quota.textContent = left > 0 ? `${left} of ${AVATAR_LIMIT} uploads left` : "No uploads left";
@@ -884,7 +884,7 @@ const button = document.getElementById("profileMenuButton");
 if(!button) return;
 const username = currentUserProfile?.username || "";
 const pfp = avatarUrl(currentUserProfile?.avatar_path);
-if(pfp) button.innerHTML = `<img src="${escapeHtml(pfp)}" loading="lazy" decoding="async" alt="">`;
+if(pfp) button.innerHTML = `<img src="${escapeHtml(pfp)}" loading="eager" decoding="async" alt="">`;
 else button.textContent = username ? username.charAt(0).toUpperCase() : "👤";
 updateAvatarUI();
 button.title = username ? `Your account · @${username}` : "Create your personal account";
@@ -989,12 +989,12 @@ if(!menu || !trigger) return;
 const selected = lbRows.find(person => Number(person.id) === Number(currentCommentPersonId));
 if(selected){
 trigger.querySelector(".comment-trigger-person").innerHTML = `
-<span class="comment-trigger-avatar"><img src="${imageOrFallback(selected.image_url)}" loading="lazy" decoding="async" alt=""></span><span class="comment-trigger-name">${escapeHtml(selected.name)}</span>`;
+<span class="comment-trigger-avatar"><img src="${imageOrFallback(selected.image_url)}" loading="eager" decoding="async" alt=""></span><span class="comment-trigger-name">${escapeHtml(selected.name)}</span>`;
 }else{
 trigger.querySelector(".comment-trigger-person").innerHTML = `<span class="comment-trigger-avatar">👤</span><span class="comment-trigger-name">${lbRows.length ? "Choose a person" : "No people available"}</span>`;
 }
 menu.innerHTML = lbRows.length ? lbRows.map((person,i)=>`
-<button class="comment-person-option ${Number(person.id) === Number(currentCommentPersonId) ? "active" : ""}" type="button" role="option" aria-selected="${Number(person.id) === Number(currentCommentPersonId)}" data-comment-person-id="${Number(person.id)}" style="animation-delay:${Math.min(i,10)*22}ms"><img class="comment-option-pfp" src="${imageOrFallback(person.image_url)}" loading="lazy" decoding="async" alt=""><span class="comment-option-copy"><span class="comment-option-name">${escapeHtml(person.name || "Unnamed person")}</span><span class="comment-option-username">${escapeHtml(person.username || "Mog Rankings profile")}</span></span></button>`).join("") : `<div class="empty">NO PEOPLE AVAILABLE YET.</div>`;
+<button class="comment-person-option ${Number(person.id) === Number(currentCommentPersonId) ? "active" : ""}" type="button" role="option" aria-selected="${Number(person.id) === Number(currentCommentPersonId)}" data-comment-person-id="${Number(person.id)}" style="animation-delay:${Math.min(i,10)*22}ms"><img class="comment-option-pfp" src="${imageOrFallback(person.image_url)}" loading="eager" decoding="async" alt=""><span class="comment-option-copy"><span class="comment-option-name">${escapeHtml(person.name || "Unnamed person")}</span><span class="comment-option-username">${escapeHtml(person.username || "Mog Rankings profile")}</span></span></button>`).join("") : `<div class="empty">NO PEOPLE AVAILABLE YET.</div>`;
 }
 function setCommentPickerOpen(open){
 const wrap = document.getElementById("commentPickerWrap");
@@ -1012,7 +1012,7 @@ panel.innerHTML = `<div class="comment-profile-empty"><div class="comment-profil
 return;
 }
 panel.classList.remove("has-person");
-panel.innerHTML = `<div class="comment-selected-photo-wrap"><img class="comment-selected-photo" src="${imageOrFallback(person.image_url)}" loading="lazy" decoding="async" alt="${escapeHtml(person.name || "Profile picture")}"></div><div class="comment-selected-content"><div class="comment-selected-kicker">MOG RANKINGS PROFILE</div><div class="comment-selected-name">${escapeHtml(person.name || "Unnamed person")}</div>
+panel.innerHTML = `<div class="comment-selected-photo-wrap"><img class="comment-selected-photo" src="${imageOrFallback(person.image_url)}" loading="eager" decoding="async" alt="${escapeHtml(person.name || "Profile picture")}"></div><div class="comment-selected-content"><div class="comment-selected-kicker">MOG RANKINGS PROFILE</div><div class="comment-selected-name">${escapeHtml(person.name || "Unnamed person")}</div>
 ${person.username ? `<div class="comment-selected-username">${escapeHtml(person.username)}</div>` : ""}
 <div class="comment-selected-bio">${escapeHtml(person.bio || "No bio added yet.")}</div></div>`;
 requestAnimationFrame(()=>panel.classList.add("has-person"));
@@ -1060,7 +1060,7 @@ const username = comment.tuff_user_profiles?.username || "member";
 const created = new Date(comment.created_at);
 const dateText = Number.isNaN(created.getTime()) ? "" : created.toLocaleString("en-US", { timeZone:"America/Chicago", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
 const pfp = comment.tuff_user_profiles?.avatar_path ? avatarUrl(comment.tuff_user_profiles.avatar_path) : "";
-return `<article class="comment-item" style="--comment-delay:${Math.min(index,12)*35}ms"><div class="comment-pfp">${pfp ? `<img src="${escapeHtml(pfp)}" loading="lazy" decoding="async" alt="">` : escapeHtml(username.charAt(0).toUpperCase())}</div><div class="comment-main"><div class="comment-meta"><span>@${escapeHtml(username)}</span><span class="comment-date">${escapeHtml(dateText)}</span></div><div class="comment-body">${escapeHtml(comment.content)}</div>
+return `<article class="comment-item" style="--comment-delay:${Math.min(index,12)*35}ms"><div class="comment-pfp">${pfp ? `<img src="${escapeHtml(pfp)}" loading="eager" decoding="async" alt="">` : escapeHtml(username.charAt(0).toUpperCase())}</div><div class="comment-main"><div class="comment-meta"><span>@${escapeHtml(username)}</span><span class="comment-date">${escapeHtml(dateText)}</span></div><div class="comment-body">${escapeHtml(comment.content)}</div>
 ${currentUserId && comment.author_id === currentUserId ? `<button type="button" class="comment-delete" onclick="deleteComment(${Number(comment.id)})">DELETE MY COMMENT</button>` : ""}
 </div></article>`;
 }).join("");
@@ -1418,7 +1418,7 @@ else if(diff < 0){ movement = `▼ ${Math.abs(diff)}`; movementClass = "down"; }
 }
 const points = Number(person.points || 0);
 return `
-<div class="person-card ${rank <= 3 ? "r" + rank : ""}" style="--i:${i}"><div class="rank">#${rank}</div><img class="profile-pic" src="${imageOrFallback(person.image_url)}" loading="lazy" decoding="async" alt=""><div class="person-info"><div class="person-name">${escapeHtml(person.name)}</div>
+<div class="person-card ${rank <= 3 ? "r" + rank : ""}" style="--i:${i}"><div class="rank">#${rank}</div><img class="profile-pic" src="${imageOrFallback(person.image_url)}" loading="eager" decoding="async" alt=""><div class="person-info"><div class="person-name">${escapeHtml(person.name)}</div>
 ${person.username ? `<div class="person-username">${escapeHtml(person.username)}</div>` : ""}
 ${person.bio ? `<div class="person-bio">${escapeHtml(person.bio)}</div>` : ""}
 </div><div class="rank-stats"><div class="vote-count" data-id="${Number(person.id)}" data-points="${points}">${points}</div><div class="vote-label">VOTES</div><div class="rank-change ${movementClass}">${movement}</div></div></div>`;
@@ -1458,7 +1458,7 @@ container.innerHTML = `<div class="empty">NO NEW ADDITIONS.</div>`;
 return;
 }
 container.innerHTML = data.map(person=>`
-<div class="addition-card"><img src="${imageOrFallback(person.image_url)}" loading="lazy" decoding="async" alt=""><div class="addition-info"><div class="addition-name">${escapeHtml(person.name)}</div>
+<div class="addition-card"><img src="${imageOrFallback(person.image_url)}" loading="eager" decoding="async" alt=""><div class="addition-info"><div class="addition-name">${escapeHtml(person.name)}</div>
 ${person.username ? `<div class="addition-username">${escapeHtml(person.username)}</div>` : ""}
 ${person.bio ? `<div class="addition-bio">${escapeHtml(person.bio)}</div>` : ""}
 </div></div>`).join("");
@@ -1532,7 +1532,7 @@ grid.innerHTML = battleCardMarkup(battle.a) + battleCardMarkup(battle.b);
 }
 function battleCardMarkup(person){
 return `
-<div class="battle-card" data-person-id="${Number(person.id)}"><img class="battle-image" src="${imageOrFallback(person.image_url)}" loading="lazy" decoding="async" alt=""><div class="battle-content"><div class="battle-rank">CURRENT MOG POINTS</div><div class="battle-name">${escapeHtml(person.name)}</div>
+<div class="battle-card" data-person-id="${Number(person.id)}"><img class="battle-image" src="${imageOrFallback(person.image_url)}" loading="eager" decoding="async" alt=""><div class="battle-content"><div class="battle-rank">CURRENT MOG POINTS</div><div class="battle-name">${escapeHtml(person.name)}</div>
 ${person.username ? `<div class="battle-username">${escapeHtml(person.username)}</div>` : ""}
 <div class="battle-bio">${escapeHtml(person.bio || "")}</div><div id="score-${Number(person.id)}" class="battle-score hidden">?</div><button class="choose-btn" onclick="choosePerson(${Number(person.id)})">CHOOSE</button></div></div>`;
 }
@@ -1663,7 +1663,7 @@ list.innerHTML = `<div class="empty">NO PEOPLE HAVE BEEN ADDED.</div>`;
 return;
 }
 list.innerHTML = data.map(person=>`
-<div class="admin-person"><img src="${imageOrFallback(person.image_url)}" loading="lazy" decoding="async" alt=""><div><div class="admin-person-name">${escapeHtml(person.name)}</div><div class="admin-person-meta">
+<div class="admin-person"><img src="${imageOrFallback(person.image_url)}" loading="eager" decoding="async" alt=""><div><div class="admin-person-name">${escapeHtml(person.name)}</div><div class="admin-person-meta">
 ${escapeHtml(person.username || "")} · ${(person.gender || "boys").toUpperCase()} · ${person.active ? "ACTIVE" : "INACTIVE"} · ${person.is_new ? "NEW" : "NOT NEW"}
 </div></div><div class="admin-person-actions"><button class="small-btn" onclick="openEditPerson(${Number(person.id)})">EDIT</button><button class="small-btn" onclick="togglePersonActive(${Number(person.id)},${person.active ? "true" : "false"})">
 ${person.active ? "HIDE" : "SHOW"}
