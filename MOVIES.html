@@ -934,22 +934,21 @@ function render(animate=false){
 }
 
 /* Giphy's pictures as small videos, with the GIF as the spare. The still picture behind shows until it is ready. */
-const movieGifObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
- for (const entry of entries) {
-  const video = entry.target;
-  if (entry.isIntersecting && !document.hidden && video.isConnected) {
-   if (!video.hasAttribute("src")) video.src = video.dataset.mhGifSrc;
-   video.play().catch(() => {});
-  } else {
-   video.pause();
-   if (!video.isConnected) movieGifObserver.unobserve(video);
-   else if (video.hasAttribute("src")) {
-    video.removeAttribute("src");
-    video.load();
+let movieGifObserver = null;
+if ("IntersectionObserver" in window) {
+ movieGifObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+   const video = entry.target;
+   if (entry.isIntersecting && !document.hidden && video.isConnected) {
+    if (!video.hasAttribute("src")) video.src = video.dataset.mhGifSrc;
+    video.play().catch(() => {});
+   } else {
+    video.pause();
+    if (!video.isConnected) movieGifObserver.unobserve(video);
    }
   }
- }
-}, { rootMargin: "120px", threshold: 0.01 }) : null;
+ }, { rootMargin: "240px", threshold: 0.01 });
+}
 document.addEventListener("visibilitychange", () => {
  document.querySelectorAll("video[data-mh-gif-src]").forEach(video => {
   if (document.hidden) video.pause();
