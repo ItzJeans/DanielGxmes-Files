@@ -2558,23 +2558,43 @@ function watchImages(options, onChange) {
 
 function makeReelObserver() {
 	if (!("IntersectionObserver" in window)) return null;
-	return watchImages({ root: $("crate-window"), rootMargin: "100px 760px", threshold: 0.01 }, (image, visible) => {
-		if (!visible) image.removeAttribute("src");
-		else if (!image.src) image.src = rendition(image.dataset.src);
+	let observer;
+	observer = watchImages({ root: $("crate-window"), rootMargin: "260px 760px", threshold: 0.01 }, (image, visible) => {
+		if (!visible || image.dataset.loaded === "1") return;
+		image.dataset.loaded = "1";
+		image.loading = "eager";
+		image.src = rendition(image.dataset.src || "");
+		observer.unobserve(image);
 	});
+	return observer;
 }
 
-const pageObserver = "IntersectionObserver" in window ? watchImages({ rootMargin: "360px 0px", threshold: 0.01 }, (image, visible) => { if (visible) { if (!image.src) image.src = rendition(image.dataset.src || ""); } else if (image.hasAttribute("src")) image.removeAttribute("src"); }) : null,
-	reelObserver = makeReelObserver();
+let pageObserver;
+if ("IntersectionObserver" in window) {
+	pageObserver = watchImages({ rootMargin: "900px 0px", threshold: 0.01 }, (image, visible) => {
+		if (!visible || image.dataset.loaded === "1") return;
+		image.dataset.loaded = "1";
+		image.loading = "eager";
+		image.src = rendition(image.dataset.src || "");
+		pageObserver.unobserve(image);
+	});
+} else {
+	pageObserver = null;
+}
+const reelObserver = makeReelObserver();
 
 function manageImage(image, source, observer) {
 	image.dataset.src = source;
-	image.loading = "lazy";
+	image.dataset.loaded = "0";
+	image.loading = "eager";
 	image.decoding = "async";
 	image.draggable = false;
 	managedImages.set(image, observer);
 	if (observer) observer.observe(image);
-	else image.src = rendition(source);
+	else {
+		image.dataset.loaded = "1";
+		image.src = rendition(source);
+	}
 }
 
 function releaseImage(image) {
@@ -2586,6 +2606,7 @@ function clearImages(container) {
 	container.querySelectorAll("img[data-src]").forEach((image) => {
 		releaseImage(image);
 		image.removeAttribute("src");
+		delete image.dataset.loaded;
 		image.classList.remove("ready");
 	});
 }
@@ -2598,13 +2619,11 @@ $("view").addEventListener(
 	true,
 );
 document.addEventListener("visibilitychange", () => {
+	if (document.hidden) return;
 	managedImages.forEach((observer, image) => {
-		if (!observer) return;
-		if (document.hidden) image.removeAttribute("src");
-		else {
-			observer.unobserve(image);
-			observer.observe(image);
-		}
+		if (!observer || image.dataset.loaded === "1") return;
+		observer.unobserve(image);
+		observer.observe(image);
 	});
 });
 
