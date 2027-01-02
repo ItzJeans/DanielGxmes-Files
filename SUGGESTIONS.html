@@ -1772,7 +1772,7 @@ let pendingAccountAction=null,accountFlow=null;
 const pf=id=>P.get(id)||{username:'Unknown',avatar_url:null,role:'member'};
 const initials=n=>(String(n||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,2)||'?').toUpperCase();
 const imgOk=u=>{if(typeof u!=='string')return false;if(u.startsWith('data:image/'))return true;try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'}catch{return false}};
-const avatarMarkup=p=>imgOk(p.avatar_url)?`<img src="${esc(p.avatar_url)}" alt="">`:esc(initials(p.username));
+const avatarMarkup=p=>imgOk(p.avatar_url)?`<img src="${esc(p.avatar_url)}" alt="" loading="lazy" decoding="async">`:esc(initials(p.username));
 const badge=p=>p.role==='owner'?'<span class="owner-badge">✦ OWNER</span>':p.role==='admin'?'<span class="owner-badge">ADMIN</span>':'';
 const when=t=>{const m=Math.max(1,Math.floor((Date.now()-t)/6e4));return m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'};
 const expired=s=>Date.now()-s.created>=WEEK;
@@ -1780,7 +1780,7 @@ const voteCounts=v=>{const a=Object.values(v||{});return{likes:a.filter(x=>x===1
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function openModal(id){const m=$(id);m.classList.remove('closing');m.classList.add('show')}
 function closeModal(id){const m=$(id);if(!m.classList.contains('show'))return;m.classList.add('closing');setTimeout(()=>m.classList.remove('show','closing'),760)}
-function paintAvatar(el,url,name){el.innerHTML=imgOk(url)?`<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initials(name))}
+function paintAvatar(el,url,name){el.innerHTML=imgOk(url)?`<img src="${esc(url)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initials(name))}
 function paintTop(){$('topUsername').textContent=me.name||'Guest';paintAvatar($('topAvatar'),me.avatar,me.name||'?')}
 async function needProfile(nextAction){
  if(typeof nextAction==='function')pendingAccountAction=nextAction;
@@ -1806,7 +1806,7 @@ async function needProfile(nextAction){
 const pfpUsed=()=>{try{return+localStorage.getItem('pfp_'+me.id)||0}catch{return 0}};
 const pfpBump=(n=1)=>{try{localStorage.setItem('pfp_'+me.id,pfpUsed()+n)}catch{}};
 function imgToData(img,max,q){const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
-function shrink(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{try{res(imgToData(img,max,q))}catch(e){rej(e)}URL.revokeObjectURL(u)};img.onerror=()=>rej(new Error('bad image'));img.src=u})}
+function shrink(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{try{res(imgToData(img,max,q))}catch(e){rej(e)}URL.revokeObjectURL(u)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};img.src=u})}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='profileModal'&&!me.name)pendingAccountAction=null;closeModal(b.dataset.close)}));
 document.querySelectorAll('.modal-backdrop').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){if(m.id==='profileModal'&&!me.name)pendingAccountAction=null;closeModal(m.id)}}));
 
@@ -1924,7 +1924,7 @@ function pfpLayout(i,animate=true){const sc=$('pfpScroller'),tr=$('pfpTrack'),k=
  $('pfpPrev').disabled=i<=0;$('pfpNext').disabled=i>=k.length-1}
 function pfpPop(){const a=$('profileAvatar');a.classList.remove('pfp-pop');void a.offsetWidth;a.classList.add('pfp-pop')}
 function renderPfp(from){const nm=$('usernameInput').value||me.name;
- $('pfpTrack').innerHTML=[null,...modalGal].map((u,i)=>`<button type="button" class="pfp-slide${fresh.has(u)?' is-new':''}" data-i="${i}" aria-label="${u?'Picture '+i:'Initials'}"><span class="avatar">${u?`<img src="${esc(u)}" alt="">`:esc(initials(nm))}</span></button>`).join('');
+ $('pfpTrack').innerHTML=[null,...modalGal].map((u,i)=>`<button type="button" class="pfp-slide${fresh.has(u)?' is-new':''}" data-i="${i}" aria-label="${u?'Picture '+i:'Initials'}"><span class="avatar">${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`:esc(initials(nm))}</span></button>`).join('');
  const i=slideIdx();pfpLayout(from==null?i:from,false);void $('pfpTrack').offsetWidth;if(from!=null&&from!==i)pfpLayout(i,true)}
 function pfpSet(i,animate=true){i=Math.max(0,Math.min(modalGal.length,i));const v=i?modalGal[i-1]:null,changed=v!==sel;sel=v;pfpLayout(i,animate);paintSel();if(changed)pfpPop()}
 (()=>{const sc=$('pfpScroller'),tr=$('pfpTrack');let x0=0,t0=0,base=0,down=false,moved=false,pid=null,wl=0;
